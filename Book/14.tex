@@ -1795,7 +1795,7 @@ map f (collapse (Node x tr1 tr2))
   = map f (collapse tr1) ++ [f x] ++ map f (collapse tr2)
        \hfill{\rm by} (map++)
   = collapse (mapTree f tr1) ++ [f x] ++ 
-    collapse (mapTree f tr2)\hfill{\rm by} (hyp1,hyp2) 
+    collapse (mapTree f tr2)\hfill{\rm by} (hyp.1),(hyp.2) 
 \end{alltt}
 The final step is given by the two induction hypotheses, that the result
 holds for the two subtrees \texttt{tr1} and \texttt{tr2}. The result \texttt{(map++)} is the
@@ -1911,7 +1911,7 @@ that we proved the function would always terminate. Now, if there are no
 \texttt{Add}s at the top-level of \texttt{e1}, the equation \texttt{(assoc.2)} gives \texttt{(eval-Add)}.
 Otherwise we rearrange thus:
 \begin{alltt}
-eval (assoc (Add (Add f1 f2) e2))) 
+eval (assoc (Add (Add f1 f2) e2)) 
 = eval (assoc (Add f1 (Add f2 e2)))\hfill {\rm by} (assoc.1) 
 \end{alltt}
 and since \texttt{f1} contains fewer \texttt{Add}s at top level, 

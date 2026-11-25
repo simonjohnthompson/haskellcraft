@@ -40,7 +40,7 @@ lists.
 Proofs by induction follow a pattern, and we illustrate this by giving a
 sequence of examples. We also supply advice on how to go about finding
 induction proofs. We also look at the QuickCheck properties that correspond to the propositions we prove, and indeed check them using QuickCheck.  The chapter concludes with a more challenging example
-of proof, which you can omits on a first reading.
+of proof, which you can omit on a first reading.
 
 \begin{webvideos}
 \webvideo{JX8xypBdj8I}{Testing and proof}
@@ -706,7 +706,7 @@ completing the second half of the proof and so the proof itself.\blackbox
 
 \subsubexample*{2. \texttt{reverse} and \texttt{++}}\minx{reverse}\minx{++}
 
-What happens when we reverse the join of two lists, \texttt{xs++ys}? The process is illustrated in Figure{reverseSwap}.
+What happens when we reverse the join of two lists, \texttt{xs++ys}? The process is illustrated in Figure~\ref{reverseSwap}.
 Each list is reversed, and they are swapped. In formal terms, 
 \begin{alltt}
 reverse (xs ++ ys) = reverse ys ++ reverse xs\hfill(reverse++)
@@ -1041,7 +1041,7 @@ universally quantified variable \texttt{zs},
   = shunt zs (x:xs) \hfill {\rm by} (shunt.2)
 \end{alltt}
 This is the right-hand side, and so the proof is complete for an arbitrary
-\texttt{ys}, giving a proof of \texttt{(ind)}, and completing the induction proof.
+\texttt{zs}, giving a proof of \texttt{(ind)}, and completing the induction proof.
 \blackbox
 
 \medskip

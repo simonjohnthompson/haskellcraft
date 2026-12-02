@@ -27,6 +27,8 @@ equations in both the base case and the induction step, exactly the
 (base)/(ind) split the book makes; `omega` then closes the pure linear
 arithmetic left over (the step the book does "by arith." by hand), using
 the induction hypothesis `hyp` straight out of the local context. -/
+
+
 theorem sum_doubleAll (xs : List Int) :
     mySum (doubleAll xs) = 2 * mySum xs := by
   induction xs with
@@ -52,6 +54,8 @@ infixr:65 " +++ " => myAppend
 /-- `length (xs ++ ys) = length xs + length ys`, induction over `xs` (the
 variable `++` recurses on), `ys` left arbitrary -- just as the book
 argues for choosing the induction variable. -/
+
+
 theorem length_append (xs ys : List α) :
     myLength (xs +++ ys) = myLength xs + myLength ys := by
   induction xs with
@@ -85,6 +89,8 @@ theorem append_assoc (xs ys zs : List α) :
 
 /-- `reverse (xs ++ ys) = reverse ys ++ reverse xs`, using (++.3) in the
 base case and (++.4) in the induction step, exactly as the book does. -/
+
+
 theorem reverse_append (xs ys : List α) :
     myReverse (xs +++ ys) = myReverse ys +++ myReverse xs := by
   induction xs with

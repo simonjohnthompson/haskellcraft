@@ -119,6 +119,7 @@ the total number of `Add`s the same but reduces those left-nested at
 the top. Here: each recursive call either makes the expression smaller,
 or keeps its size and reduces `leftAdds`. `termination_by` gives that
 pair, compared lexicographically, and `decreasing_by` checks each call. -/
+
 def assoc : Expr → Expr
   | add (add e1 e2) e3 => assoc (add e1 (add e2 e3))   -- (assoc.1)
   | add e1 e2          => add (assoc e1) (assoc e2)    -- (assoc.2)

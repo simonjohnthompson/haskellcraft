@@ -26,13 +26,11 @@ What we see in the Lean code is a description of how to build a proof – like a
 
 ## Our approach
 
-If you're already familiar with Lean, then the Lean files LINK should be self-explanatory: they show the Lean versions of the code, theorems and proofs in the various chapters of the book. To check your understanding, you could try the exercises, LINK, which build on the examples given in the text.
+If you're already familiar with Lean, then the Lean files [here](https://github.com/simonjohnthompson/haskellcraft/tree/main/Lean) should be self-explanatory: they show the Lean versions of the code, theorems and proofs in the various chapters of the book. To check your understanding, you could try the exercises there in the `“Additional….lean”` files, which build on the examples given in the text.
 
-IS THIS BELOW TRUE?
+If you don't know Lean, this document aims to tell you enough about Lean so that you can understand the Lean files incrementally, chapter by chapter. There is abundant information about Lean online, and in particular [Functional Programming in Lean](https://lean-lang.org/functional_programming_in_lean/) is a textbook on Lean as a functional programming language, and [Mathematics in Lean](https://leanprover-community.github.io/mathematics_in_lean/mathematics_in_lean.pdf) is a course on formalising mathematics in the Lean interactive proof assistant.
 
-If you don't know Lean, this document aims to tell you enough about Lean so that you can understand the Lean files, chapter by chapter. There is abundant information about Lean online, and in particular [Functional Programming in Lean](https://lean-lang.org/functional_programming_in_lean/) is a textbook on Lean as a functional programming language, and [Mathematics in Lean](https://leanprover-community.github.io/mathematics_in_lean/mathematics_in_lean.pdf) is a course on formalising mathematics in the Lean interactive proof assistant.
-
-ADD AN OVERVIEW TO WHAT FOLLOWS, SECTION BY SECTION
+The companion follows the order of the book. It starts with a first example, the theorem that summing a doubled list is the same as doubling its sum, and uses it to show how to state a theorem in Lean, how a proof is written as a sequence of tactics, and how to follow a proof step by step in Lean's InfoView window. It then works through the proofs of Chapters 9, 11 and 14 in turn. Each proof is presented as the book gives it, then in Lean, together with whatever is new in the Lean version: a tactic, a way of structuring the proof with lemmas, or a way of strengthening the induction hypothesis. Some proofs are also shown failing, since seeing why an attempt doesn't work is often the best way to understand the one that does. After the examples come two sections about Lean itself: why Lean insists that every function is total, which follows from reading propositions as types and proofs as programs, and how Lean's strict evaluation relates to Haskell's lazy evaluation, the subject of Chapter 17. A short practical section explains how to run the files yourself. Reference material is gathered in appendices: how Haskell definitions translate into Lean, how Lean checks termination, and a table of the tactics used, each with the place where it first appears.
 
 ## A first example
 
@@ -47,18 +45,18 @@ def doubleAll : List Int → List Int
   | []      => []                    -- (doubleAll.1)
   | z :: zs => 2 * z :: doubleAll zs -- (doubleAll.2)
 ```
-and it is easy to see the similarities and differences with Haskell syntax. Full details of Lean syntax for definitions are given in Appendix LINK.
+and it is easy to see the similarities and differences with Haskell syntax. Full details of Lean syntax for definitions are given in [Definitions in Lean](#definitions-in-lean).
 
 How are these two functions related?
 
 ```lean
 theorem sum_doubleAll (xs : List Int) :
-    mySum (doubleAll xs) = 2 * mySum x
+    mySum (doubleAll xs) = 2 * mySum xs
 ```
-Informally, “summing a list all of whose elements is doubled gives the same result as doubling the sum of the original list”. Declaring a theorem is just like our earlier definitions: this theorem is called `sum_doubleAll`, and has the parameter `xs`. This means it applies to _all_ lists of integers, `xs`. The statement of the theorem follows the `:`, and is the _type_ expressing an equality between two expressions.  
+Informally, “summing a list all of whose elements are doubled gives the same result as doubling the sum of the original list”. Declaring a theorem is just like our earlier definitions: this theorem is called `sum_doubleAll`, and has the parameter `xs`. This means it applies to _all_ lists of integers, `xs`. The statement of the theorem follows the `:`, and is the _type_ expressing an equality between two expressions.  
 
 - The fact this _is_ a definition is signalled by the definition operator `:=` which can be read as _‘is defined to be …’_.
-- All definitions in Lean use this, except definitions by pattern matching (like those of `doubleAll` and `my Sum` above!)
+- All definitions in Lean use this, except definitions by pattern matching (like those of `doubleAll` and `mySum` above!)
 - It is, in fact, the definition of a _function_ that proves the theorem for every `xs`, list of Integer; in other words it proves the result **for all** `xs`. 
 
 This theorem is proved like this:
@@ -110,11 +108,34 @@ We can only do this by loading the file into the Lean system, and interacting wi
 
   ![DoubleAll 6](HaskellCraft/Images/DoubleAll6.png)
 
+## Developing proofs step by step
+
+We’ve just seen how to understand a complete proof, following the stages of the goal-directed development in the Lean InfoView window. But how do we develop proofs step by step? Using Lean in VS Code offers two alternatives:
+
+- Intellisense as we type will describe what is incomplete in the proof, and in particular which goals remain to be solved, as can be seen below.
+  
+  ![Intellisense](HaskellCraft/Images/Intellisense.png)
+
+  This approach is useful as we develop proofs in a single session, but it is less convenient if we want to save proofs between sessions.
+
+- We can fill gaps in proofs with `sorry` which signals an incomplete proof. Of course, this isn’t something we’d want to leave in a proof development permanently, but it means we can save the state as proofs are developed. We can include multiple `sorry` statements, too, as in this example.
+
+  
+  ![Using sorry](HaskellCraft/Images/Sorry.png)
+
+  As you can see from the image, a theorem proved using `sorry` is marked with a warning in VS Code. But note, *theorems that depend on a theorem will not be marked*. The VS Code callout in this case gives information about how to track dependencies across theorems, and so to track uses of `sorry` across proofs.
+
+  Using `sorry` allows us to develop a proof top-down, systematically replacing these “holes” with proofs (including proofs that themselves contain `sorry`).
 
 # NOTES
 
 ## Lean vs. Haskell
 
+Totality and laziness. Give motivation.
+
+Look at the proof chapters in haskellcraft: you can see that I had to be clear there about the scope of the results. These carry over straightforwardly to Lean. For the results in Chapters 9–14, which are about finite, defined values, all Lean needs is totality. Totality has two parts:
+- functions must be defined on their whole domain: every case is covered;
+- every recursion must terminate (see `termination_by` below).
 
 Lean does have `partial def` for functions it can't show terminate, but nothing can be proved about them.
 
@@ -128,6 +149,10 @@ Evaluation order matters less than it might, because of a property that is not a
 - Caveats in Haskell: `unsafePerformIO` makes evaluation order observable; and `seq` distinguishes `undefined` from `\x -> undefined x`, so eta-equivalence, and with it extensionality as stated in Chapter 11, holds only for defined functions. Lean's escape hatches (`unsafe`, `IO`, `implemented_by`) only affect compiled code run by `#eval`, never what can be proved.
 
 Second, laziness removes the dichotomy evaluated/unevaluated, and this has the consequence that the types contain extra values: data structures can be partial or infinite, as well as undefined. Lean's `inductive` types contain only finite, fully defined values, so these require a different treatment in Lean: in Chapter 17, `PList` for finite and partial lists. (Infinite lists are a stream type, in Streams.lean, not covered here.)
+
+Numbers and strings, beyond what is said in "Translating definitions to Lean":
+- `Float` is machine floating point, with no algebraic laws, so nothing can be proved about it (hence the change to `Shape` in Chapter 14 additional).
+- `String.toList_append` says that `(s ++ t).toList = s.toList ++ t.toList`. In Expr.lean, `print` produces a `String` and `parse` takes a `List Char`, so the round-trip theorem is about `(print e).toList`.
 
 ## Syntax in Lean
 

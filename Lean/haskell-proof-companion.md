@@ -17,7 +17,6 @@ Lean contains the equivalent of algebraic types, including a built-in type of li
 
 Finally, we made a couple of design decisions in making the translation. First, many of the functions are redefined from scratch (`myMap`, `+++`, ...) rather than using Lean's own definitions, so that the proofs use the book's defining equations, not library lemmas that already prove the results. Secondly, the project doesn't use Mathlib, Lean's large mathematical library. While Mathlib would add many more lemmas and stronger automation, this keeps the project small and self-contained.
 
-
 ## Formalising proofs in Lean
 
 While the definitions and theorems carry over, the style of the proofs is different. In the book we have shown the proofs in a _direct_ ‘equational’ style, typically rewriting an expression in a series of steps for a number of cases. Lean proofs are described _indirectly_ as the application of a series of _tactics_ to a proof goal; the tactics gradually reduce the goal to simpler goals, and ultimately prove those outright. 
@@ -1315,6 +1314,16 @@ The files themselves are:
 
 The [README](README.md) describes each file in more detail.
 
+**Versions.** Lean and its library change quickly, and names in the library are sometimes replaced. The old name is kept for a while, but marked as *deprecated*, so that using it gives a warning that names the new one:
+
+```text
+warning: `Nat.toDigits_eq_if` has been deprecated: Use `Nat.toDigits_eq_ite` instead
+```
+
+Pinning the version in `lean-toolchain` keeps the project working as Lean changes. When a project is moved to a newer version, warnings like this one say what to change.
+
+**A project of your own.** `lake new myproofs` creates a new project in a folder `myproofs`, with its own `lakefile.toml`, a `lean-toolchain` set to the latest version of Lean, and a first Lean file to start from. (The first time, `lake` downloads that version of Lean.)
+
 ### Experimenting
 
 There is no separate prompt in Lean, as there is in GHCi. Instead, `#eval` goes in a `.lean` file, on a line of its own, after the definitions it uses, and its result appears in the InfoView when the cursor is on that line. To experiment without changing the project's files, make a scratch file in the `Lean` folder that imports the file you want, for example
@@ -1327,6 +1336,15 @@ open Chapter9
 ```
 
 The `open` line lets you use the names in the file without the prefix `Chapter9.`. Because the scratch file isn't imported by `HaskellCraft.lean`, `lake build` ignores it. From the command line, `lake env lean Scratch.lean` checks the file and prints the results of its `#eval`s.
+
+`#check` shows the type of a name or an expression, and `#print` shows a definition, as `#eval` shows a value:
+
+```lean
+#check mySum                    -- Chapter9.mySum : List Int → Int
+#check @List.length_filter_le
+```
+
+The second shows the statement of a library theorem, `(List.filter p l).length ≤ l.length`; the `@` makes it show the implicit arguments too. Hovering over a name in any file shows the same information.
 
 ### When the editor gets confused
 
@@ -1348,6 +1366,18 @@ theorem imp_trans (p q r : Prop) : (p → q) → (q → r) → (p → r) := by
 ```
 
 `intro` works backwards, taking the three assumptions as hypotheses and leaving the goal `r`. `have` works forwards, applying `hpq` to `hp` to get a proof of `q`, and `exact` finishes, applying `hqr` to it.
+
+**Reading the InfoView.** When there is more than one goal, the InfoView lists them all, each with a *case tag* that names it: `case nil` and `case cons` after `induction` on a list, `case isTrue` and `case isFalse` after `split` on an `if`. The first goal is the one that the next tactic works on. Some names in the hypotheses may be marked with `✝`. These are *inaccessible* names, which Lean made up because the proof didn't give names of its own, and the proof can't refer to them. After plain `induction xs`, without `with`, the step case is
+
+```text
+case cons
+head✝ : Int
+tail✝ : List Int
+tail_ih✝ : mySum (doubleAll tail✝) = 2 * mySum tail✝
+⊢ mySum (doubleAll (head✝ :: tail✝)) = 2 * mySum (head✝ :: tail✝)
+```
+
+To use them, give them names: in the `with` form, `| cons x xs hyp =>`, as everywhere in this companion, or with the tactic `rename_i x xs hyp`, which names the inaccessible variables in the order in which they appear.
 
 **Working top-down.** It is rarely possible to write a proof from start to finish. Instead, set out its structure and leave the gaps as `sorry`, then fill them in one at a time, checking the goal of each gap in the InfoView, as in [Developing proofs step by step](#developing-proofs-step-by-step). For a proof with many cases, a final alternative `| _ => sorry` covers every case not yet written, so the cases can be done one by one:
 
@@ -1388,6 +1418,8 @@ The advice the book gives about finding proofs applies just as well in Lean.
 - **Find the proof on paper first**, in the book's style: write out `(base)`, `(ind)` and `(hyp)`, and simplify each side. Then translate it into Lean. If you know which definitions and which facts each step needs, you know what to give to `simp`.
 - **Use lemmas.** When a proof gets stuck on a fact that is true but not obvious, prove the fact separately, as a lemma, and use it. This is how `reverse_append` used `append_nil` and `append_assoc` in [Chapter 9](#reverse-and--using-lemmas). Lemmas are to proofs what auxiliary functions are to programs.
 - **Generalise.** When the induction hypothesis is too weak to finish the proof, prove a more general statement, as `shunt_shunt_nil` did for `rev_rev` in [Chapter 9](#generalizing-the-proof-goal). This is the proof counterpart of generalising a function, as when `rev` is defined using `shunt`, which has an extra argument, the accumulator.
+
+- **Look in the library.** Lean's library contains a great many facts about its own types and functions. The functions in this project are its own, `myMap` and the rest, so library facts about `List.map` don't apply to them. But facts about numbers, and about Lean's own types such as `Option`, do, as `Int.mul_zero` did for `sum_doubleAll` and `Functor.map_map` did in Chapter 17. `exact?` searches the library for a fact that closes the goal: on the goal `(xs.filter p).length ≤ xs.length` it suggests `exact List.length_filter_le p xs`. Library names follow conventions that make them possible to guess: a name starts with the namespace of the main type or function, and then describes the statement, so `List.length_filter_le` says that the length of a filtered list is less than or equal to the length of the list, and `Nat.lt_succ_iff` that `a < b + 1` if and only if `a ≤ b`.
 
 ### Automation
 
@@ -1726,6 +1758,7 @@ Material not yet placed in the companion. Everything covered by the main body (e
 
 - `String.toList_append` says that `(s ++ t).toList = s.toList ++ t.toList`. In Expr.lean, `print` produces a `String` and `parse` takes a `List Char`, so the round-trip theorem is about `(print e).toList`.
 - Precedence of `::` and `+++` matters in proofs: see `filter_append` in AdditionalChapter14 (the general point is now in Appendix A, Operators).
+- the library is worth looking in before proving something yourself: the parsing proof in Expr.lean uses lemmas about decimal digits such as `Nat.toList_repr` and `Nat.toDigits_eq_ite`.
 
 Subtypes: `{x : α // P x}` is the type of values `x` together with a proof of `P x`. A value of it is built with `⟨value, proof⟩`, and the value is taken out with `.1` (or `.val`). This is how `simp'` and `parse'` in Expr.lean carry the fact that their termination depends on: `parse'` returns `{p : Expr × List Char // p.2.length ≤ s.length}`, and `parse` takes the `.1` part.
 
@@ -1753,17 +1786,6 @@ Test before proving. Before stating the round-trip theorem in Expr.lean, it was 
 Generalizing the statement. Some theorems can't be proved by induction as they stand, but can be once generalized: `shunt` in Chapter 9, and in Expr.lean `run_compile` for compiler correctness and `parse_print_gen` for the round trip. Generalizing can bring new hypotheses with it: `parse_print_gen` adds an arbitrary `rest` after the expression, and then needs `okNext rest`, that `rest` doesn't start with a digit, since otherwise `num 1` followed by `"2"` would be read as `num 12`. Each induction hypothesis is then used with a particular `rest`: the text that follows that subexpression.
 
 Lemmas. A long proof is easier as a series of lemmas, each simple: the round trip takes about a dozen, for digits, for numbers, and for `parse` in terms of `parse'`, before the main induction.
-
-## Using Lean in practice: points not yet covered
-
-- `lake new` creates a new project, for anyone starting their own.
-- `case` tags (`case nil`, `case pos`), which name the goals;
-- inaccessible names marked `✝`, which Lean gave to variables you didn't name, and how to name them;
-- `#check` for the type of a name or expression, `#print` for a definition, `#eval` to run a function;
-- `simp?` to see which lemmas `simp` used, and `exact?` to search for a lemma that closes the goal; (`simp?` is now covered; `exact?` is not.)
-- naming conventions for library lemmas, such as `Nat.pow_le_pow_right` or `Nat.pow_add`, which make it possible to guess names.
-- the library is worth looking in before proving something yourself: the parsing proof in Expr.lean uses lemmas about decimal digits such as `Nat.toList_repr` and `Nat.toDigits_eq_ite`.
-- names change between versions of Lean. A deprecation warning, such as "`Nat.toDigits_eq_if` has been deprecated: Use `Nat.toDigits_eq_ite` instead", gives the new name; pinning the version in `lean-toolchain` keeps a project stable.
 
 ## First steps
 

@@ -979,7 +979,7 @@ fact n
   | otherwise   = n * fact (n-1)
 ```
 
-On a negative argument the recursion never stops: `fact (-2)` calls `fact (-3)`, which calls `fact (-4)`, and so on. The book's point is that the value of `fact (-2)` is undefined, so even a law as simple as `0 * e = 0` fails when `e` is `fact (-2)`. This is why the book's results are stated "for all defined values". Under Curry–Howard there is a further problem: `fact (-2)` is not a value of type `Integer` at all, so it can't be read as a proof of anything. Lean rejects the same definition:
+On a negative argument the recursion never stops: `fact (-2)` calls `fact (-3)`, which calls `fact (-4)`, and so on. The book's point is that the value of `fact (-2)` is undefined, so even a law as simple as `0 * e = 0` fails when `e` is `fact (-2)`. This is why the book's results are stated "for all defined values". Under Curry–Howard there is a further problem: `fact (-2)` is not a value of type `Integer` at all, so it can't be read as a proof of anything. Lean rejects the same definition:
 
 ```lean
 def fact (n : Int) : Int :=

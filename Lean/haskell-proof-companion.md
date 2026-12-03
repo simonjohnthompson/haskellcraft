@@ -13,7 +13,7 @@ Functions in Lean are required to be total – to be defined on their whole doma
 Evaluation in Lean is strict: arguments to function applications are evaluated before the body of the function. By contrast, Haskell evaluation is lazy: evaluation begins with the function body and arguments are only evaluated when needed, if at all. 
 Since all the Haskell functions we consider here are _pure_ in having no side-effects, a different evaluation order makes no difference to the final value of a function application, and so the translation of functions into Lean is faithful.
 
-Lean contains the equivalent of algebraic types, including a built-in type of list, and so translation there is straightforward. However, `Nat` and `Int` are different types; subtraction on `Nat` stops at 0, so `3 - 5 = 0`, and patterns on `Nat` use `n + 1` where Haskell definitions often use `n - 1` in the body. There is no simple equivalent of machine floating-point, `Float`, so definitions using that type need to be translated in a different way. Strings in Lean are a distinct type, rather than being a synonym for lists of `Char`; they can be converted to `List Char` using the `toList` function.
+Lean contains the equivalent of algebraic types, including a built-in type of list, and so translation there is straightforward. However, `Nat` and `Int` are different types; subtraction on `Nat` stops at 0, so `3 - 5 = 0`, and patterns on `Nat` use `n + 1` where Haskell definitions often use `n - 1` in the body. There is no simple equivalent of machine floating-point, `Float`, so definitions using that type need to be translated in a different way. Strings in Lean are a distinct type, rather than being a synonym for lists of `Char`; they can be converted to `List Char` using the `toList` function.
 
 Finally, we made a couple of design decisions in making the translation. First, many of the functions are redefined from scratch (`myMap`, `+++`, ...) rather than using Lean's own definitions, so that the proofs use the book's defining equations, not library lemmas that already prove the results. Secondly, the project doesn't use Mathlib, Lean's large mathematical library. While Mathlib would add many more lemmas and stronger automation, this keeps the project small and self-contained.
 
@@ -82,13 +82,13 @@ We can only do this by loading the file into the Lean system, and interacting wi
 
   ![Cursor positions](HaskellCraft/Images/CursorPositions.png)
 
-- Immediately following `by`, position 1, we can see the hypothesis, or assumption that `xs : List Int` and the goal which is the theorem itself.
+- Immediately following `by`, position 1, we can see the hypothesis, or assumption that `xs : List Int` and the goal which is the theorem itself.
 
   ![DoubleAll 1](HaskellCraft/Images/DoubleAll1.png)
 
-  This is broken down into two subgoals by `induction xs with`  
+  This is broken down into two subgoals by `induction xs with`  
 
-- Following `nil =>`, position 2, we see the first subgoal: proving the theorem in the case of the empty list
+- Following `nil =>`, position 2, we see the first subgoal: proving the theorem in the case of the empty list
   
   ![DoubleAll 2](HaskellCraft/Images/DoubleAll2.png)
 
@@ -96,7 +96,7 @@ We can only do this by loading the file into the Lean system, and interacting wi
 
   ![DoubleAll 3](HaskellCraft/Images/DoubleAll3.png)
 
-- Following `cons x xs hyp =>`, position 4, we see three hypotheses: the names of values on which we're trying to prove the induction step, and the induction `hyp`othesis, which is named in the case too
+- Following `cons x xs hyp =>`, position 4, we see three hypotheses: the names of values on which we're trying to prove the induction step, and the induction `hyp`othesis, which is named in the case too
 
   ![DoubleAll 4](HaskellCraft/Images/DoubleAll4.png)
 
@@ -159,7 +159,7 @@ There are three new things here:
 
 - `α` is a type variable, like `a` in Haskell. These functions work over lists of any type. Typing `\a` in the editor gives `α`.
 - `myAppend` pattern matches on two arguments at once, and the patterns for the two arguments are separated by a comma. The `_` in `myLength` is a wildcard, as in Haskell.
-- The `infixr` line makes `+++` an infix operator standing for `myAppend`, associating to the right, with precedence 65. We can then write `xs +++ ys`, much as the book writes `xs ++ ys`.
+- The `infixr` line makes `+++` an infix operator standing for `myAppend`, associating to the right, with precedence 65. We can then write `xs +++ ys`, much as the book writes `xs ++ ys`.
 
 The theorem and its proof follow exactly the pattern of `sum_doubleAll`:
 
@@ -173,7 +173,7 @@ theorem length_append (xs ys : List α) :
       omega
 ```
 
-`induction xs` makes the same choice as the book: the induction is over `xs`, and `ys` stays fixed. After `simp only [myLength, myAppend]` in the `cons` case, the InfoView shows
+`induction xs` makes the same choice as the book: the induction is over `xs`, and `ys` stays fixed. After `simp only [myLength, myAppend]` in the `cons` case, the InfoView shows
 
 ```text
 hyp : myLength (xs +++ ys) = myLength xs + myLength ys
@@ -182,7 +182,7 @@ hyp : myLength (xs +++ ys) = myLength xs + myLength ys
 
 which is the point the book reaches just before it uses `(hyp)`. `omega` finishes the proof, using `hyp` as one of its facts.
 
-The one new tactic is `simp only`. Plain `simp` uses the equations it is given *and* a large collection of lemmas from Lean's library; `simp only` uses just the equations listed. Here that is all we need, and it makes the step match the book's more closely: the goal above comes from `(++.2)` and `(length.2)`, and from nothing else.
+The one new tactic is `simp only`. Plain `simp` uses the equations it is given *and* a large collection of lemmas from Lean's library; `simp only` uses just the equations listed. Here that is all we need, and it makes the step match the book's more closely: the goal above comes from `(++.2)` and `(length.2)`, and from nothing else.
 
 ### `reverse` and `++`: using lemmas
 
@@ -199,7 +199,7 @@ reverse []     = []                 -- (reverse.1)
 reverse (z:zs) = reverse zs ++ [z]  -- (reverse.2)
 ```
 
-In the book, both parts of the proof get stuck. In the base case, the two sides simplify to `reverse ys` and `reverse ys ++ []`, and these can only be shown equal using
+In the book, both parts of the proof get stuck. In the base case, the two sides simplify to `reverse ys` and `reverse ys ++ []`, and these can only be shown equal using
 
 ```haskell
 xs ++ [] = xs                         -- (++.3)
@@ -234,7 +234,7 @@ and in the `cons` case it is
   myReverse ys +++ myReverse xs +++ [x]
 ```
 
-These are exactly the book's two sticking points. Because `+++` was declared with `infixr`, Lean prints `a +++ b +++ c` for `a +++ (b +++ c)`, so the brackets are only shown on the left-hand side, where they are needed. Reading "unsolved goals" this way is a skill worth practising: the message is not just a failure, but a statement of what remains to be proved.
+These are exactly the book's two sticking points. Because `+++` was declared with `infixr`, Lean prints `a +++ b +++ c` for `a +++ (b +++ c)`, so the brackets are only shown on the left-hand side, where they are needed. Reading "unsolved goals" this way is a skill worth practising: the message is not just a failure, but a statement of what remains to be proved.
 
 The book leaves `(++.3)` and `(++.4)` as exercises. In Lean we have to prove them before we can use them, and both are simple inductions:
 
@@ -255,10 +255,10 @@ theorem append_assoc (xs ys zs : List α) :
 
 Two things are new here:
 
-- `rfl` (for *reflexivity*) proves an equation whose two sides compute to the same value. In the base case of `append_nil`, `[] +++ []` computes to `[]` by `(++.1)`, so there is nothing left to do.
+- `rfl` (for *reflexivity*) proves an equation whose two sides compute to the same value. In the base case of `append_nil`, `[] +++ []` computes to `[]` by `(++.1)`, so there is nothing left to do.
 - `hyp` appears in the list given to `simp`. The induction hypothesis is an equation, just like a defining equation, so `simp` can rewrite with it. In `sum_doubleAll` and `length_append` it was `omega` that used the hypothesis; here `simp` does, because no arithmetic is involved.
 
-(The type annotation in `([] : List α)` says which type of empty list is meant. Lean could work this out from `xs`, so here the annotation only makes the statement explicit.)
+(The type annotation in `([] : List α)` says which type of empty list is meant. Lean could work this out from `xs`, so here the annotation only makes the statement explicit.)
 
 With the two lemmas proved, the main proof goes through. Theorems already proved can be given to `simp` in just the same way as definitions:
 
@@ -270,7 +270,7 @@ theorem reverse_append (xs ys : List α) :
   | cons x xs hyp => simp [myAppend, myReverse, hyp, ← append_assoc]
 ```
 
-The arrow `←` (typed `\l`) in `← append_assoc` tells `simp` to use the equation from right to left, rewriting `(xs +++ ys) +++ zs` into `xs +++ (ys +++ zs)`. That is the direction needed to make the left-hand side of the stuck goal above match its right-hand side.
+The arrow `←` (typed `\l`) in `← append_assoc` tells `simp` to use the equation from right to left, rewriting `(xs +++ ys) +++ zs` into `xs +++ (ys +++ zs)`. That is the direction needed to make the left-hand side of the stuck goal above match its right-hand side.
 
 As the book says, this is how larger proofs are built: we prove lemmas, just as we write auxiliary functions when programming, and then use them. In Lean, the lemmas become part of a library that any later proof can name.
 
@@ -288,7 +288,7 @@ def rev (xs : List α) : List α := shunt xs []  -- (rev.1)
 
 The second argument of `shunt` is an *accumulator*: it collects the result as the recursion goes along. `rev` is not recursive itself; it just calls `shunt` with an empty accumulator. Note that the definition of `rev` uses `:=`, since it doesn't pattern match.
 
-We would like to prove that reversing twice gives back the original list, `rev (rev xs) = xs`. Following the book, the proof is developed through a sequence of attempts, and Lean shows why each of the first two fails.
+We would like to prove that reversing twice gives back the original list, `rev (rev xs) = xs`. Following the book, the proof is developed through a sequence of attempts, and Lean shows why each of the first two fails.
 
 **First attempt.** A direct induction on `xs`:
 
@@ -312,7 +312,7 @@ which is where the book gets to as well. The hypothesis is about `rev`, while th
 shunt (shunt xs ys) [] = shunt ys xs
 ```
 
-Taking `ys` to be `[]` gives `rev (rev xs) = xs` back again.
+Taking `ys` to be `[]` gives `rev (rev xs) = xs` back again.
 
 **Second attempt.** Induction on `xs` for the generalised statement:
 
@@ -332,15 +332,15 @@ hyp : shunt (shunt xs zs) [] = shunt zs xs
 ⊢ shunt (shunt xs (x :: zs)) [] = shunt zs (x :: xs)
 ```
 
-The goal is about the accumulator `x :: zs`, but the hypothesis is only about `zs`. Lean adds a warning that `hyp` was not used, which is another sign that the hypothesis is the wrong one.
+The goal is about the accumulator `x :: zs`, but the hypothesis is only about `zs`. Lean adds a warning that `hyp` was not used, which is another sign that the hypothesis is the wrong one.
 
-**The successful proof.** What we need, as the book explains, is a hypothesis that holds for *every* value of the accumulator, so that it can be used with `x :: zs`. In the book, this means proving
+**The successful proof.** What we need, as the book explains, is a hypothesis that holds for *every* value of the accumulator, so that it can be used with `x :: zs`. In the book, this means proving
 
 ```haskell
 ∀zs (shunt (shunt xs zs) [] = shunt zs xs)
 ```
 
-by induction on `xs`. In Lean it takes just two words, `generalizing zs`:
+by induction on `xs`. In Lean it takes just two words, `generalizing zs`:
 
 ```lean
 theorem shunt_shunt_nil (xs zs : List α) :
@@ -359,7 +359,7 @@ zs : List α
 ⊢ shunt (shunt (x :: xs) zs) [] = shunt zs (x :: xs)
 ```
 
-The hypothesis begins with `∀ (zs : List α)`, so it holds for every `zs`, just like the book's `(hyp)`. When `simp` has used `(shunt.2)` to rewrite the goal to `shunt (shunt xs (x :: zs)) [] = …`, it can use `hyp` with `x :: zs` in place of `zs`, and then `(shunt.2)` once more finishes the proof.
+The hypothesis begins with `∀ (zs : List α)`, so it holds for every `zs`, just like the book's `(hyp)`. When `simp` has used `(shunt.2)` to rewrite the goal to `shunt (shunt xs (x :: zs)) [] = …`, it can use `hyp` with `x :: zs` in place of `zs`, and then `(shunt.2)` once more finishes the proof.
 
 The theorem we wanted now needs no induction at all. It is the lemma with `[]` for the accumulator:
 
@@ -368,14 +368,14 @@ theorem rev_rev (xs : List α) : rev (rev xs) = xs := by
   simp [rev, shunt_shunt_nil, shunt]
 ```
 
-This example shows something about tactic proofs that is easy to miss. The final proof of `shunt_shunt_nil` is shorter than the proof of `sum_doubleAll`, but it is the harder of the two: the difficulty is hidden in `generalizing zs`, which strengthens the induction hypothesis just as the book's `∀zs (…)` does. A short recipe can stand for a substantial proof.
+This example shows something about tactic proofs that is easy to miss. The final proof of `shunt_shunt_nil` is shorter than the proof of `sum_doubleAll`, but it is the harder of the two: the difficulty is hidden in `generalizing zs`, which strengthens the induction hypothesis just as the book's `∀zs (…)` does. A short recipe can stand for a substantial proof.
 
 ### What's new in Chapter 9
 
-- **`simp only [...]`** simplifies using just the equations listed.
+- **`simp only [...]`** simplifies using just the equations listed.
 - **`rfl`** proves an equation whose two sides compute to the same value.
-- **Rewriting with the hypothesis:** `simp [..., hyp]` uses the induction hypothesis as an equation.
-- **Lemmas:** a theorem already proved can be given to `simp`, and `← name` uses it from right to left.
+- **Rewriting with the hypothesis:** `simp [..., hyp]` uses the induction hypothesis as an equation.
+- **Lemmas:** a theorem already proved can be given to `simp`, and `← name` uses it from right to left.
 - **`induction xs generalizing zs`** gives an induction hypothesis that holds for every `zs`.
 - **Reading "unsolved goals":** when a proof fails, the error shows what is left to prove.
 
@@ -398,7 +398,7 @@ def comp (f : β → γ) (g : α → β) : α → γ :=
 infixr:90 " ∘' " => comp
 ```
 
-`fun x => f (g x)` is a lambda expression, Haskell's `\x -> f (g x)`. The infix operator `∘'` stands for our composition; Lean's own is written `∘` (typed `\circ`), so we add a prime to tell them apart.
+`fun x => f (g x)` is a lambda expression, Haskell's `\x -> f (g x)`. The infix operator `∘'` stands for our composition; Lean's own is written `∘` (typed `\circ`), so we add a prime to tell them apart.
 
 The book's first [function-level proof](https://simonjohnthompson.github.io/haskellcraft/11.html#function-level-verification) shows that composing with the identity function changes nothing:
 
@@ -406,7 +406,7 @@ The book's first [function-level proof](https://simonjohnthompson.github.io/hask
 f . id = f   -- (compId)
 ```
 
-The two sides are functions, and the book shows they are equal by the *principle of extensionality*: two functions are equal if they have the same value at every argument. So it is enough to show that `(f . id) x = f x` for an arbitrary `x`. Lean's logic includes extensionality, and the tactic `funext x` applies it:
+The two sides are functions, and the book shows they are equal by the *principle of extensionality*: two functions are equal if they have the same value at every argument. So it is enough to show that `(f . id) x = f x` for an arbitrary `x`. Lean's logic includes extensionality, and the tactic `funext x` applies it:
 
 ```lean
 theorem comp_id (f : α → β) : f ∘' myId = f := by
@@ -414,7 +414,7 @@ theorem comp_id (f : α → β) : f ∘' myId = f := by
   simp [comp, myId]
 ```
 
-After `funext x`, the goal is no longer an equation between functions, but between their values at `x`:
+After `funext x`, the goal is no longer an equation between functions, but between their values at `x`:
 
 ```text
 x : α
@@ -423,14 +423,14 @@ x : α
 
 and `simp` finishes it using the definitions, just as the book does in two steps.
 
-With `comp_id` proved, the book's calculation that `iter 2 f` is `twice f` becomes a single line, which unfolds `iter` and `twice` and then uses `comp_id`:
+With `comp_id` proved, the book's calculation that `iter 2 f` is `twice f` becomes a single line, which unfolds `iter` and `twice` and then uses `comp_id`:
 
 ```lean
 theorem iter_two (f : α → α) : iter 2 f = twice f := by
   simp [iter, twice, comp_id]
 ```
 
-(In `Chapter11.lean`, `iter` is defined over `Nat`, with the patterns `0` and `n + 1` in place of the book's guards on an `Integer`.)
+(In `Chapter11.lean`, `iter` is defined over `Nat`, with the patterns `0` and `n + 1` in place of the book's guards on an `Integer`.)
 
 ### `map` and composition
 
@@ -469,11 +469,11 @@ theorem map_comp_fun (f : β → γ) (g : α → β) :
   exact map_comp f g xs
 ```
 
-After `funext xs` the goal is exactly the statement of `map_comp` for `f`, `g` and `xs`. The tactic `exact` gives a proof of the goal directly, and the proof here is `map_comp f g xs`: the theorem `map_comp` *applied to* the arguments `f`, `g` and `xs`, just as a function is applied to arguments. That is no accident. A theorem with parameters, like `map_comp`, is a function that takes values for its parameters to a proof of the statement for those values.
+After `funext xs` the goal is exactly the statement of `map_comp` for `f`, `g` and `xs`. The tactic `exact` gives a proof of the goal directly, and the proof here is `map_comp f g xs`: the theorem `map_comp` *applied to* the arguments `f`, `g` and `xs`, just as a function is applied to arguments. That is no accident. A theorem with parameters, like `map_comp`, is a function that takes values for its parameters to a proof of the statement for those values.
 
 ### `map` and `filter`
 
-The definition of `filter` uses `if … then … else` in place of the book's guards:
+The definition of `filter` uses `if … then … else` in place of the book's guards:
 
 ```lean
 def myFilter (p : α → Bool) : List α → List α
@@ -489,7 +489,7 @@ The book [proves](https://simonjohnthompson.github.io/haskellcraft/11.html#map-a
 (filter p . map f) xs = (map f . filter (p . f)) xs
 ```
 
-The induction step needs two cases, depending on whether `p (f x)` is `True` or `False`, since `filter` behaves differently in each. Lean's proof makes the same split:
+The induction step needs two cases, depending on whether `p (f x)` is `True` or `False`, since `filter` behaves differently in each. Lean's proof makes the same split:
 
 ```lean
 theorem filter_map (p : β → Bool) (f : α → β) (xs : List α) :
@@ -504,7 +504,7 @@ theorem filter_map (p : β → Bool) (f : α → β) (xs : List α) :
       | false => simp [myMap, myFilter, comp, h, hyp]
 ```
 
-`cases h : p (f x) with` splits the proof into the two possible values of `p (f x)`, `true` and `false`, and names the fact about which case we are in `h`. At the start of the `true` case the InfoView shows
+`cases h : p (f x) with` splits the proof into the two possible values of `p (f x)`, `true` and `false`, and names the fact about which case we are in `h`. At the start of the `true` case the InfoView shows
 
 ```text
 hyp : myFilter p (myMap f xs) =
@@ -516,7 +516,7 @@ h : p (f x) = true
 
 Giving `h` to `simp` lets it decide the `if` in `(filter.2)` and `(filter.3)`: with `h`, `simp` knows which branch to take.
 
-The other new step is `simp only [comp] at hyp`. Adding `at hyp` makes `simp` work on the hypothesis `hyp`, not on the goal; here it unfolds the compositions in `hyp`, which is why the InfoView above shows `hyp` without any `∘'`. To see why this is needed, leave it out. `simp` then leaves this goal in each case:
+The other new step is `simp only [comp] at hyp`. Adding `at hyp` makes `simp` work on the hypothesis `hyp`, not on the goal; here it unfolds the compositions in `hyp`, which is why the InfoView above shows `hyp` without any `∘'`. To see why this is needed, leave it out. `simp` then leaves this goal in each case:
 
 ```text
 hyp : (myFilter p ∘' myMap f) xs =
@@ -533,7 +533,7 @@ The two cases are proved by the same `simp`, so they can be combined:
       cases h : p (f x) <;> simp [myMap, myFilter, comp, h, hyp]
 ```
 
-`t1 <;> t2` runs the tactic `t2` on every goal that `t1` produces.
+`t1 <;> t2` runs the tactic `t2` on every goal that `t1` produces.
 
 ### `map`, `reverse` and the `Picture` case study
 
@@ -599,19 +599,19 @@ theorem foldr_append (f : α → α → α) (st : α)
     myFoldr f st (xs +++ ys) = f (myFoldr f st xs) (myFoldr f st ys)
 ```
 
-Writing the proof in Lean showed that only half of the identity condition is needed: `st` has to be an identity on the left, `f st x = x`, but not on the right.
+Writing the proof in Lean showed that only half of the identity condition is needed: `st` has to be an identity on the left, `f st x = x`, but not on the right.
 
-To use the theorem, we apply it to a particular function and starting value, and to proofs that they satisfy the conditions. For example, `sum (xs ++ ys) = sum xs + sum ys` follows by applying `foldr_append` to `(· + ·)`, `0`, and the library facts that integer addition is associative and that `0 + x = x`. The proofs are in [`AdditionalChapter11.lean`](HaskellCraft/AdditionalChapter11.lean), with the section's other exercises.
+To use the theorem, we apply it to a particular function and starting value, and to proofs that they satisfy the conditions. For example, `sum (xs ++ ys) = sum xs + sum ys` follows by applying `foldr_append` to `(· + ·)`, `0`, and the library facts that integer addition is associative and that `0 + x = x`. The proofs are in [`AdditionalChapter11.lean`](HaskellCraft/AdditionalChapter11.lean), with the section's other exercises.
 
 ### What's new in Chapter 11
 
-- **`fun x => …`** is a lambda expression, Haskell's `\x -> …`.
-- **`funext x`** turns an equation between functions, `f = g`, into `f x = g x` for an arbitrary `x`: the principle of extensionality.
-- **`simp … at hyp`** simplifies a hypothesis, rather than the goal.
-- **`cases h : e with`** splits the proof on the possible values of `e`, naming the fact `h` in each case.
-- **`t1 <;> t2`** runs `t2` on every goal that `t1` produces.
+- **`fun x => …`** is a lambda expression, Haskell's `\x -> …`.
+- **`funext x`** turns an equation between functions, `f = g`, into `f x = g x` for an arbitrary `x`: the principle of extensionality.
+- **`simp … at hyp`** simplifies a hypothesis, rather than the goal.
+- **`cases h : e with`** splits the proof on the possible values of `e`, naming the fact `h` in each case.
+- **`t1 <;> t2`** runs `t2` on every goal that `t1` produces.
 - **`exact`** gives the proof of the goal directly.
-- **Theorems as functions:** a theorem can be applied to arguments, as in `map_comp f g xs`, to give the statement for those arguments.
+- **Theorems as functions:** a theorem can be applied to arguments, as in `map_comp f g xs`, to give the statement for those arguments.
 - **Hypotheses of theorems:** conditions such as associativity become extra parameters of a theorem.
 
 ## Proofs about algebraic types: Chapter 14
@@ -640,7 +640,7 @@ def collapse : Tree α → List α
       collapse t1 +++ [x] +++ collapse t2       -- (collapse.2)
 ```
 
-The constructors' full names are `Tree.nil` and `Tree.node`; `open Tree` lets us write just `nil` and `node`.
+The constructors' full names are `Tree.nil` and `Tree.node`; `open Tree` lets us write just `nil` and `node`.
 
 The book [proves](https://simonjohnthompson.github.io/haskellcraft/14.html#structural-induction-over-trees) that collapsing a tree and then mapping over the list gives the same result as mapping over the tree and then collapsing it:
 
@@ -660,7 +660,7 @@ theorem map_collapse (f : α → β) (tr : Tree α) :
             myMap, myAppend, hyp1, hyp2]
 ```
 
-Lean derives an induction principle from every `inductive` definition, so `induction tr` gives one case for each constructor of `Tree`, as in the book. At the start of the `node` case, the InfoView shows the two hypotheses, named `hyp1` and `hyp2` in the `with` pattern:
+Lean derives an induction principle from every `inductive` definition, so `induction tr` gives one case for each constructor of `Tree`, as in the book. At the start of the `node` case, the InfoView shows the two hypotheses, named `hyp1` and `hyp2` in the `with` pattern:
 
 ```text
 hyp1 : myMap f (collapse tr1) = collapse (mapTree f tr1)
@@ -678,7 +678,7 @@ Using the definitions and `map_append`, without the hypotheses, takes both sides
     f x :: collapse (mapTree f tr2)
 ```
 
-(`[f x] +++ ys` has become `f x :: ys`, by the definition of `+++`.) The hypotheses then make the two sides the same. Note that `map_append`, proved for Chapter 11, is used here just by naming it: the library of theorems in action.
+(`[f x] +++ ys` has become `f x :: ys`, by the definition of `+++`.) The hypotheses then make the two sides the same. Note that `map_append`, proved for Chapter 11, is used here just by naming it: the library of theorems in action.
 
 ### The `Maybe` type
 
@@ -704,7 +704,7 @@ def myAbs (x : Int) : Int := if x ≥ 0 then x else -x
 maybe 2 abs x ≥ 0
 ```
 
-In Lean, `cases x` does the case split:
+In Lean, `cases x` does the case split:
 
 ```lean
 theorem maybe_abs (x : Maybe Int) : maybe 2 myAbs x ≥ 0 := by
@@ -715,13 +715,13 @@ theorem maybe_abs (x : Maybe Int) : maybe 2 myAbs x ≥ 0 := by
       split <;> omega
 ```
 
-The `nothing` case is `2 ≥ 0`. In the `just` case the book stops at `abs y ≥ 0`, taking it as known. In Lean, `abs` is our own `myAbs`, so we have to prove it. After `simp only [maybe, myAbs]` the goal is
+The `nothing` case is `2 ≥ 0`. In the `just` case the book stops at `abs y ≥ 0`, taking it as known. In Lean, `abs` is our own `myAbs`, so we have to prove it. After `simp only [maybe, myAbs]` the goal is
 
 ```text
 ⊢ (if y ≥ 0 then y else -y) ≥ 0
 ```
 
-and `split` splits the `if` into two goals: `y ≥ 0` assuming `y ≥ 0`, and `-y ≥ 0` assuming `¬y ≥ 0`. `omega` proves each of them.
+and `split` splits the `if` into two goals: `y ≥ 0` assuming `y ≥ 0`, and `-y ≥ 0` assuming `¬y ≥ 0`. `omega` proves each of them.
 
 The book proves the result "for all defined values `x`", and the earlier proofs were "for all finite" lists and trees. In Lean these conditions disappear: every value of an `inductive` type is finite and defined.
 
@@ -757,7 +757,7 @@ Cannot use parameter #1:
     assoc (e1.add (e2.add e3))
 ```
 
-(Lean displays `add e1 e2` as `e1.add e2`.) Lean first tries structural recursion, which fails because `add e1 (add e2 e3)` is not part of `add (add e1 e2) e3`. It then tries to show that the size of the argument decreases, and is left with the goal
+(Lean displays `add e1 e2` as `e1.add e2`.) Lean first tries structural recursion, which fails because `add e1 (add e2 e3)` is not part of `add (add e1 e2) e3`. It then tries to show that the size of the argument decreases, and is left with the goal
 
 ```text
 ⊢ 1 + sizeOf e1 + (1 + sizeOf e2 + sizeOf e3) <
@@ -789,7 +789,7 @@ termination_by e => (size e, leftAdds e)
 decreasing_by all_goals simp [size, leftAdds]; omega
 ```
 
-`termination_by` gives a measure for each argument `e`: here the pair `(size e, leftAdds e)`. Pairs are compared lexicographically, so the measure decreases if the size goes down, or if the size stays the same and `leftAdds` goes down. Lean then has to check, for each recursive call, that the measure of the argument of the call is smaller than the measure of `e`. In the call in `(assoc.1)` the size stays the same and `leftAdds` goes down by one; in the other calls the size goes down. `decreasing_by` gives the tactics to prove these facts: `all_goals` applies `simp [size, leftAdds]; omega` to every one of them, and `;` runs the two tactics one after another.
+`termination_by` gives a measure for each argument `e`: here the pair `(size e, leftAdds e)`. Pairs are compared lexicographically, so the measure decreases if the size goes down, or if the size stays the same and `leftAdds` goes down. Lean then has to check, for each recursive call, that the measure of the argument of the call is smaller than the measure of `e`. In the call in `(assoc.1)` the size stays the same and `leftAdds` goes down by one; in the other calls the size goes down. `decreasing_by` gives the tactics to prove these facts: `all_goals` applies `simp [size, leftAdds]; omega` to every one of them, and `;` runs the two tactics one after another.
 
 The patterns of `assoc` overlap, as in the book: Lean, like Haskell, tries them in order, so `(assoc.2)` applies only when `e1` is not itself an `add`.
 
@@ -799,7 +799,7 @@ The book then [proves](https://simonjohnthompson.github.io/haskellcraft/14.html#
 eval (assoc ex) = eval ex  -- (eval-assoc)
 ```
 
-Structural induction over `Expr` handles the `Lit` and `Sub` cases, but not the `Add` case. In Lean, after `induction ex` and then `cases e1` in the `add` case, the case where `e1` is itself an `add` is stuck at
+Structural induction over `Expr` handles the `Lit` and `Sub` cases, but not the `Add` case. In Lean, after `induction ex` and then `cases e1` in the `add` case, the case where `e1` is itself an `add` is stuck at
 
 ```text
 hyp1 : eval (assoc (f1.add f2)) = eval (f1.add f2)
@@ -808,7 +808,7 @@ hyp2 : eval (assoc e2) = eval e2
   eval ((f1.add f2).add e2)
 ```
 
-The hypotheses are about the parts of the expression, `f1.add f2` and `e2`, but `(assoc.1)` calls `assoc` on `f1.add (f2.add e2)`, which isn't one of them. The book gets round this with an induction on the number of `Add`s left-nested at the top of `e1`: the same quantity that shows `assoc` terminates.
+The hypotheses are about the parts of the expression, `f1.add f2` and `e2`, but `(assoc.1)` calls `assoc` on `f1.add (f2.add e2)`, which isn't one of them. The book gets round this with an induction on the number of `Add`s left-nested at the top of `e1`: the same quantity that shows `assoc` terminates.
 
 Lean does the equivalent automatically. Along with a definition that uses `termination_by`, Lean generates an induction principle that follows the definition's own recursion, called `assoc.induct`. It has one case for each equation of `assoc`, with an induction hypothesis for each recursive call that equation makes. That is exactly what the proof needs:
 
@@ -838,7 +838,7 @@ hyp : eval (assoc (e1.add (e2.add e3))) =
   eval ((e1.add e2).add e3)
 ```
 
-`rw [assoc, hyp]` rewrites with `(assoc.1)` and then with `hyp`. The tactic `rw` ("rewrite") replaces the left-hand side of an equation with its right-hand side, once, and nothing else; `simp`, by contrast, rewrites repeatedly with everything it is given. Here `rw` gives the steps in the book's order. After `simp [eval]` all that is left is the associativity of `+`, which `omega` proves:
+`rw [assoc, hyp]` rewrites with `(assoc.1)` and then with `hyp`. The tactic `rw` ("rewrite") replaces the left-hand side of an equation with its right-hand side, once, and nothing else; `simp`, by contrast, rewrites repeatedly with everything it is given. Here `rw` gives the steps in the book's order. After `simp [eval]` all that is left is the associativity of `+`, which `omega` proves:
 
 ```text
 ⊢ eval e1 + (eval e2 + eval e3) =
@@ -851,7 +851,7 @@ hyp : eval (assoc (e1.add (e2.add e3))) =
 h : ∀ (e1_1 e2 : Expr), e1 = e1_1.add e2 → False
 ```
 
-that is, `e1` is not of the form `add _ _`. This is the book's case where there are no `Add`s at the top of `e1`. Because the patterns overlap, `(assoc.2)` holds only under this condition, so `rw [assoc]` leaves two goals: the rewritten goal, and the condition itself. The `·` ("focusing dot") works on one goal at a time: the first is proved by `simp` using the hypotheses, and the second is exactly `h`.
+that is, `e1` is not of the form `add _ _`. This is the book's case where there are no `Add`s at the top of `e1`. Because the patterns overlap, `(assoc.2)` holds only under this condition, so `rw [assoc]` leaves two goals: the rewritten goal, and the condition itself. The `·` ("focusing dot") works on one goal at a time: the first is proved by `simp` using the hypotheses, and the second is exactly `h`.
 
 `case3` and `case4`, for `Sub` and `Lit`, are as in the book: straightforward simplification, using the hypotheses in the `sub` case.
 
@@ -861,13 +861,13 @@ The Lean proof follows the book's argument, but needs less ingenuity. The book h
 
 - **`inductive`** defines a type, as `data` does in Haskell, with each constructor given with its type. **`open`** lets us use the constructors' short names.
 - **`induction`** works for any `inductive` type, giving one case per constructor and one hypothesis per recursive argument.
-- **`cases x with`** splits the proof on the constructors of `x`, with no induction hypotheses.
-- **`split`** splits a goal containing `if … then … else` into two goals, one for each branch.
+- **`cases x with`** splits the proof on the constructors of `x`, with no induction hypotheses.
+- **`split`** splits a goal containing `if … then … else` into two goals, one for each branch.
 - **`termination_by`** gives a measure that decreases on each recursive call, and **`decreasing_by`** proves that it does.
 - **`f.induct`** is the induction principle that follows the recursion of `f`, used as `induction x using f.induct`.
-- **`rw [eq]`** rewrites once with an equation, left to right.
+- **`rw [eq]`** rewrites once with an equation, left to right.
 - **`·`** focuses on one goal at a time, when a tactic leaves several.
-- **`;`** runs two tactics one after the other, and **`all_goals t`** runs `t` on every goal.
+- **`;`** runs two tactics one after the other, and **`all_goals t`** runs `t` on every goal.
 
 ## Why Lean works this way
 
@@ -881,17 +881,17 @@ In its section on [a little logic](https://simonjohnthompson.github.io/haskellcr
 1 litre costs 27p  ⇒  4 litres cost £1.08
 ```
 
-This doesn't tell us what 4 litres cost, only what follows if the assumption holds. To use it, we need evidence for the assumption, such as a receipt showing that petrol was bought at 27p a litre; the arithmetic then turns that evidence into evidence that 4 litres cost £1.08. The book then gives another way to see it: a proof of `A ⇒ B` is a *process* for turning a proof of `A` into a proof of `B`.
+This doesn't tell us what 4 litres cost, only what follows if the assumption holds. To use it, we need evidence for the assumption, such as a receipt showing that petrol was bought at 27p a litre; the arithmetic then turns that evidence into evidence that 4 litres cost £1.08. The book then gives another way to see it: a proof of `A ⇒ B` is a *process* for turning a proof of `A` into a proof of `B`.
 
-In Lean this is meant literally. A proposition is a type, and a proof of it is a value of that type. A proof of `A → B` (Lean writes `→` for both implication and function types) is a function from proofs of `A` to proofs of `B`. So using an implication means applying a function:
+In Lean this is meant literally. A proposition is a type, and a proof of it is a value of that type. A proof of `A → B` (Lean writes `→` for both implication and function types) is a function from proofs of `A` to proofs of `B`. So using an implication means applying a function:
 
 ```lean
 theorem mp (p q : Prop) (hpq : p → q) (hp : p) : q := hpq hp
 ```
 
-`Prop` is the type of propositions. Given a proof `hpq` of `p → q` and a proof `hp` of `p`, the proof of `q` is `hpq hp`: the function `hpq` applied to `hp`. The name `mp` is short for *modus ponens*, the traditional name for this rule of logic: from `A ⇒ B` and `A`, conclude `B`. Under Curry–Howard, modus ponens is function application.
+`Prop` is the type of propositions. Given a proof `hpq` of `p → q` and a proof `hp` of `p`, the proof of `q` is `hpq hp`: the function `hpq` applied to `hp`. The name `mp` is short for *modus ponens*, the traditional name for this rule of logic: from `A ⇒ B` and `A`, conclude `B`. Under Curry–Howard, modus ponens is function application.
 
-A proof of a conjunction `p ∧ q` is a pair of proofs, one of `p` and one of `q`. Here is a proof that `∧` is commutative, written directly as a program:
+A proof of a conjunction `p ∧ q` is a pair of proofs, one of `p` and one of `q`. Here is a proof that `∧` is commutative, written directly as a program:
 
 ```lean
 theorem and_swap' (p q : Prop) : p ∧ q → q ∧ p :=
@@ -906,7 +906,7 @@ theorem and_swap (p q : Prop) : p ∧ q → q ∧ p := by
   exact ⟨hq, hp⟩
 ```
 
-`intro` assumes the left-hand side of the implication, taking the pair apart as it does so, and `exact` gives the proof of the right-hand side. The tactics are a recipe for building the program, and `#print and_swap` shows the program they build:
+`intro` assumes the left-hand side of the implication, taking the pair apart as it does so, and `exact` gives the proof of the right-hand side. The tactics are a recipe for building the program, and `#print and_swap` shows the program they build:
 
 ```text
 theorem and_swap : ∀ (p q : Prop), p ∧ q → q ∧ p :=
@@ -925,18 +925,18 @@ This link between logic and programming is called the *Curry–Howard correspond
 |---|---|
 | Proposition | Type |
 | Proof | Program: a value of the type |
-| Implication `A → B` | Function type `A → B` |
-| Conjunction `A ∧ B` | Pair type `A × B` |
-| Disjunction `A ∨ B` | Sum type, Haskell's `Either A B` |
-| For all `∀ x, P x` | Dependent function type `(x : α) → P x` |
+| Implication `A → B` | Function type `A → B` |
+| Conjunction `A ∧ B` | Pair type `A × B` |
+| Disjunction `A ∨ B` | Sum type, Haskell's `Either A B` |
+| For all `∀ x, P x` | Dependent function type `(x : α) → P x` |
 | Proof by induction | Definition by recursion |
 | Checking a proof | Type checking |
 
-The disjunction row works in the same way as the others. A value of `Either A B` is either `Left a`, with `a` a value of `A`, or `Right b`, with `b` a value of `B`. In the same way, a proof of `A ∨ B` is either a proof of `A` or a proof of `B`, and it records which.
+The disjunction row works in the same way as the others. A value of `Either A B` is either `Left a`, with `a` a value of `A`, or `Right b`, with `b` a value of `B`. In the same way, a proof of `A ∨ B` is either a proof of `A` or a proof of `B`, and it records which.
 
 Some rows of the table have come up already:
 
-- **For all.** The theorem `sum_doubleAll` has a parameter `(xs : List Int)`, so its proof is a function. Given any list `xs`, it returns a proof of `mySum (doubleAll xs) = 2 * mySum xs` for that `xs`. This is why a theorem can be applied to arguments, as in `map_comp f g xs` in Chapter 11. The type is *dependent* because the type of the result, the equation, depends on the value of the argument `xs`.
+- **For all.** The theorem `sum_doubleAll` has a parameter `(xs : List Int)`, so its proof is a function. Given any list `xs`, it returns a proof of `mySum (doubleAll xs) = 2 * mySum xs` for that `xs`. This is why a theorem can be applied to arguments, as in `map_comp f g xs` in Chapter 11. The type is *dependent* because the type of the result, the equation, depends on the value of the argument `xs`.
 - **Induction.** A proof by induction is a recursive function. The induction hypothesis is the recursive call: in the `cons` case, `hyp` is the proof for the tail `xs`, which the function gets by calling itself on `xs`. That is why the book can say that induction isn't circular: building the proof for `[1,2,3]` calls on the proof for `[2,3]`, which calls on the proof for `[3]`, and so on down to `[]`.
 - **Checking.** When Lean checks a proof, it checks that a program has the type it claims to have, just as a Haskell compiler checks a program's types. When the check succeeds, the editor shows a green tick beside the line.
 
@@ -967,7 +967,7 @@ well-founded recursion cannot be used, `loop` does not take any (non-fixed) argu
 
 For proofs to be trustworthy, every function in Lean has to be *total*. That means two things:
 
-- A function must be defined on every input: every case is covered. If a definition by pattern matching misses a case, as `| x :: _ => x` does for a function on lists, Lean reports `Missing cases: []`.
+- A function must be defined on every input: every case is covered. If a definition by pattern matching misses a case, as `| x :: _ => x` does for a function on lists, Lean reports `Missing cases: []`.
 - Every recursion must terminate. Lean accepts structural recursion, on a part of the input, without further argument. Other recursion needs an argument why it terminates, as `termination_by` gave for `assoc` in Chapter 14.
 
 In Haskell, the [definedness and termination](https://simonjohnthompson.github.io/haskellcraft/9.html#definedness-and-termination) section of Chapter 9 gives an example of a function that doesn't terminate on some of its inputs:
@@ -979,7 +979,7 @@ fact n
   | otherwise   = n * fact (n-1)
 ```
 
-On a negative argument the recursion never stops: `fact (-2)` calls `fact (-3)`, which calls `fact (-4)`, and so on. The book's point is that the value of `fact (-2)` is undefined, so even a law as simple as `0 * e = 0` fails when `e` is `fact (-2)`. This is why the book's results are stated "for all defined values". Under Curry–Howard there is a further problem: `fact (-2)` is not a value of type `Integer` at all, so it can't be read as a proof of anything. Lean rejects the same definition:
+On a negative argument the recursion never stops: `fact (-2)` calls `fact (-3)`, which calls `fact (-4)`, and so on. The book's point is that the value of `fact (-2)` is undefined, so even a law as simple as `0 * e = 0` fails when `e` is `fact (-2)`. This is why the book's results are stated "for all defined values". Under Curry–Howard there is a further problem: `fact (-2)` is not a value of type `Integer` at all, so it can't be read as a proof of anything. Lean rejects the same definition:
 
 ```lean
 def fact (n : Int) : Int :=
@@ -994,7 +994,7 @@ h✝ : ¬(n == 0) = true
 ⊢ sizeOf (n - 1) < sizeOf n
 ```
 
-No proof is possible here, since `fact` really doesn't terminate on negative numbers. The fix is to change the test from `n == 0` to `n ≤ 0`, so that `fact` gives `1` on every argument that is not positive. That is not enough on its own, because Lean still can't see why the recursion stops. We also say what decreases, as we did for `assoc`:
+No proof is possible here, since `fact` really doesn't terminate on negative numbers. The fix is to change the test from `n == 0` to `n ≤ 0`, so that `fact` gives `1` on every argument that is not positive. That is not enough on its own, because Lean still can't see why the recursion stops. We also say what decreases, as we did for `assoc`:
 
 ```lean
 def fact (n : Int) : Int :=
@@ -1002,9 +1002,9 @@ def fact (n : Int) : Int :=
 termination_by n.toNat
 ```
 
-`n.toNat` is `n` as a natural number, with negative numbers going to `0`. On each recursive call `n` is positive, so `(n - 1).toNat` is smaller than `n.toNat`, and Lean proves this by itself, with no `decreasing_by`. Now `#eval fact (-2)` gives `1`, and `0 * fact n = 0` holds for every `n`, with no condition about definedness: `simp` proves it. (Defining `fact` on `Nat`, the natural numbers, would also work, with structural recursion.)
+`n.toNat` is `n` as a natural number, with negative numbers going to `0`. On each recursive call `n` is positive, so `(n - 1).toNat` is smaller than `n.toNat`, and Lean proves this by itself, with no `decreasing_by`. Now `#eval fact (-2)` gives `1`, and `0 * fact n = 0` holds for every `n`, with no condition about definedness: `simp` proves it. (Defining `fact` on `Nat`, the natural numbers, would also work, with structural recursion.)
 
-Lean has one way out. A function declared with `partial def` doesn't have to be shown to terminate:
+Lean has one way out. A function declared with `partial def` doesn't have to be shown to terminate:
 
 ```lean
 partial def pfact (n : Int) : Int :=
@@ -1013,18 +1013,18 @@ partial def pfact (n : Int) : Int :=
 #eval pfact 5    -- 120
 ```
 
-`pfact` runs, but nothing can be proved about it: Lean treats it as a constant whose definition it can't see. `simp [pfact]` makes no progress on `pfact 0 = 1`, and `unfold pfact` fails. Nor can `partial def` be used to prove `False`. Lean only accepts a `partial def` when it can show that the result type has a value, which `False` doesn't.
+`pfact` runs, but nothing can be proved about it: Lean treats it as a constant whose definition it can't see. `simp [pfact]` makes no progress on `pfact 0 = 1`, and `unfold pfact` fails. Nor can `partial def` be used to prove `False`. Lean only accepts a `partial def` when it can show that the result type has a value, which `False` doesn't.
 
 This is the price of totality. Some definitions need an argument for why they terminate, and a function Lean can't see to terminate can be run but not reasoned about. In return, every Lean value is defined, and every value of an `inductive` type is finite. This is why the conditions "for all finite" and "for all defined" disappeared from the theorems in the last three sections. Those theorems are about finite, defined values in the book too, so they carry over to Lean directly. The next section looks at Chapter 17, where the book's proofs are about lazy evaluation and about lists that are partial or infinite, and these have to be modelled explicitly in Lean.
 
 ### What's new in this section
 
 - **Propositions are types, and proofs are programs**: the Curry–Howard correspondence.
-- **`Prop`** is the type of propositions. **`→`** is both implication and the function type, and **`⟨…⟩`** builds or takes apart a pair, such as a proof of `p ∧ q`.
+- **`Prop`** is the type of propositions. **`→`** is both implication and the function type, and **`⟨…⟩`** builds or takes apart a pair, such as a proof of `p ∧ q`.
 - **`intro`** assumes the left-hand side of an implication.
 - **`#print`** shows a definition, including the program that a tactic proof builds.
 - **Totality**: Lean rejects a definition that misses a case or that it can't see to terminate.
-- **`partial def`** defines a function that can be run with `#eval`, but not reasoned about.
+- **`partial def`** defines a function that can be run with `#eval`, but not reasoned about.
 
 # NOTES
 

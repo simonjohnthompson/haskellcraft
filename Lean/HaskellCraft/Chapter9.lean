@@ -37,6 +37,36 @@ theorem sum_doubleAll (xs : List Int) :
       simp [mySum, doubleAll]
       omega
 
+/-- `sum_doubleAll` again, written as the book writes it: each side of the
+equation is simplified separately, in a `calc` chain, one defining
+equation at a time, and the two chains meet. `mySum.eq_2` is the second
+defining equation of `mySum`, the book's (sum.2), and so on. -/
+
+theorem sum_doubleAll_book (xs : List Int) :
+    mySum (doubleAll xs) = 2 * mySum xs := by
+  induction xs with
+  | nil =>
+    have lhs : mySum (doubleAll []) = 0 :=
+      calc mySum (doubleAll [])
+          = mySum [] := by rw [doubleAll.eq_1]
+        _ = 0        := by rw [mySum.eq_1]
+    have rhs : 2 * mySum [] = 0 :=
+      calc 2 * mySum []
+          = 2 * 0 := by rw [mySum.eq_1]
+        _ = 0     := by omega
+    rw [lhs, rhs]
+  | cons x xs hyp =>
+    have lhs : mySum (doubleAll (x :: xs)) = 2 * x + 2 * mySum xs :=
+      calc mySum (doubleAll (x :: xs))
+          = mySum (2 * x :: doubleAll xs) := by rw [doubleAll.eq_2]
+        _ = 2 * x + mySum (doubleAll xs)  := by rw [mySum.eq_2]
+        _ = 2 * x + 2 * mySum xs          := by rw [hyp]
+    have rhs : 2 * mySum (x :: xs) = 2 * x + 2 * mySum xs :=
+      calc 2 * mySum (x :: xs)
+          = 2 * (x + mySum xs)   := by rw [mySum.eq_2]
+        _ = 2 * x + 2 * mySum xs := by omega
+    rw [lhs, rhs]
+
 -- ---------------------------------------------------------------------
 -- `length` and `++` (book p.9, "Further examples", example 1)
 -- ---------------------------------------------------------------------

@@ -1293,6 +1293,8 @@ To work with the whole project:
 
 Then open any of the files in `HaskellCraft` and click inside a proof. The InfoView opens beside the file, showing the goals at the cursor, as in [A first example](#a-first-example).
 
+**Typing symbols.** Lean files are full of symbols such as `→`, `∀` and `α`, which aren't on the keyboard. In the editor, and in the web editor too, you type a backslash followed by a short name, which is replaced by the symbol as you carry on typing (a space will do): `\to` gives `→`, `\all` gives `∀`, `\ex` gives `∃` and `\a` gives `α`. Hovering over a symbol in a file shows how to type it. The symbols used in this companion are listed in [Typing symbols](#typing-symbols), in Appendix A.
+
 ### The project
 
 The project is a small Lean library, set up like this:

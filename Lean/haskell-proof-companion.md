@@ -29,7 +29,7 @@ If you're already familiar with Lean, then the Lean files [here](https://github.
 
 If you don't know Lean, this document aims to tell you enough about Lean so that you can understand the Lean files incrementally, chapter by chapter. There is abundant information about Lean online, and in particular [Functional Programming in Lean](https://lean-lang.org/functional_programming_in_lean/) is a textbook on Lean as a functional programming language, and [Mathematics in Lean](https://leanprover-community.github.io/mathematics_in_lean/mathematics_in_lean.pdf) is a course on formalising mathematics in the Lean interactive proof assistant.
 
-The companion follows the order of the book. It starts with a first example, the theorem that summing a doubled list is the same as doubling its sum, and uses it to show how to state a theorem in Lean, how a proof is written as a sequence of tactics, and how to follow a proof step by step in Lean's InfoView window. It then works through the proofs of Chapters 9, 11 and 14 in turn. Each proof is presented as the book gives it, then in Lean, together with whatever is new in the Lean version: a tactic, a way of structuring the proof with lemmas, or a way of strengthening the induction hypothesis. Some proofs are also shown failing, since seeing why an attempt doesn't work is often the best way to understand the one that does. After the examples come two sections about Lean itself: why Lean insists that every function is total, which follows from reading propositions as types and proofs as programs, and how Lean's strict evaluation relates to Haskell's lazy evaluation, the subject of Chapter 17. Then come three practical sections: on working with an AI assistant, on getting started with Lean and running the files yourself, and on writing proofs of your own. Reference material is gathered in appendices: how Haskell definitions translate into Lean, how Lean checks termination, and a table of the tactics used, each with the place where it first appears.
+The companion follows the order of the book. It starts with a first example, the theorem that summing a doubled list is the same as doubling its sum, and uses it to show how to state a theorem in Lean, how a proof is written as a sequence of tactics, and how to follow a proof step by step in Lean's InfoView window. It then works through the proofs of Chapters 9, 11 and 14 in turn. Each proof is presented as the book gives it, then in Lean, together with whatever is new in the Lean version: a tactic, a way of structuring the proof with lemmas, or a way of strengthening the induction hypothesis. Some proofs are also shown failing, since seeing why an attempt doesn't work is often the best way to understand the one that does. After the examples come two sections about Lean itself: why Lean insists that every function is total, which follows from reading propositions as types and proofs as programs, and how Lean's strict evaluation relates to Haskell's lazy evaluation, the subject of Chapter 17. Then come three practical sections: on working with an AI assistant, on getting started with Lean and running the files yourself, and on writing proofs of your own. Reference material is gathered in two appendices: how Haskell definitions translate into Lean, including what to do when Lean won't accept one, and tables of the tactics and commands used, each with the place where it is first explained.
 
 ## A first example
 
@@ -1753,6 +1753,83 @@ Lean uses mathematical symbols, which the editor lets you type with a backslash 
 | `←` | `\l` | rewriting right to left, as in `← append_assoc` |
 | `⊢` | `\|-` | the goal, in the InfoView |
 
+## Appendix B: Tactics and commands
+
+This appendix lists the tactics used in this companion and in the Lean files, with what each does and where it is first explained or used. The first table covers the tactics in the main body of the companion; the second, those that appear only in the Lean files; and the third, the commands and keywords that are not tactics.
+
+### Tactics in the companion
+
+| Tactic | What it does | First explained |
+|---|---|---|
+| `by` | Starts a proof written as a sequence of tactics | [A first example](#a-first-example) |
+| `induction x with` | Structural induction on `x`: one case for each constructor, with an induction hypothesis for each recursive argument | [A first example](#a-first-example) |
+| `induction x generalizing y with` | Induction in which the hypothesis holds for every `y`, not just one | [Generalizing the proof goal](#generalizing-the-proof-goal) |
+| `induction x using f.induct with` | Induction following the recursion of the function `f`, one case for each of its equations | [Other forms of proof: `assoc`](#other-forms-of-proof-assoc) |
+| `cases x with` | One case for each constructor of `x`, with no induction hypotheses | [The `Maybe` type](#the-maybe-type) |
+| `cases h : e with` | Splits on the value of `e`, naming the fact `h : e = …` in each case | [`map` and `filter`](#map-and-filter) |
+| `split` | Splits a goal containing `if … then … else`, or a `match`, into one goal for each branch | [The `Maybe` type](#the-maybe-type) |
+| `intro h` | Assumes the left-hand side of an implication, or names the variable of a `∀`, as `h` | [Proofs are programs](#proofs-are-programs) |
+| `have h : P := …` | Proves `P` and adds it to the hypotheses as `h` | [A result that fails](#reverse-and--a-result-that-fails) |
+| `funext x` | Turns an equation between functions into an equation between their values at `x` | [Composition and extensionality](#composition-and-extensionality) |
+| `congr 1` | Reduces an equation between two applications of a function to equations between their arguments | [`sum` and `doubleAll` for fp-lists](#sum-and-doubleall-for-fp-lists) |
+| `simp [f, h]` | Rewrites the goal repeatedly with the equations of `f`, the fact `h`, and the library's simp lemmas | [A first example](#a-first-example) |
+| `simp only [f, h]` | As `simp`, but with only the equations listed | [`length` and `++`](#length-and-) |
+| `simp … at h` | Simplifies the hypothesis `h` instead of the goal | [`map` and `filter`](#map-and-filter) |
+| `simp?` | Runs `simp`, and suggests the equivalent `simp only` | [Automation](#automation) |
+| `rw [e]`, `rw [← e]` | Rewrites once with the equation `e`, left to right, or with `←`, right to left | [Other forms of proof: `assoc`](#other-forms-of-proof-assoc) |
+| `exact e` | Closes the goal with `e`, which proves it exactly | [`map` and composition](#map-and-composition) |
+| `rfl` | Proves an equation whose two sides are the same, or compute to the same value | [Using lemmas](#reverse-and--using-lemmas) |
+| `calc` | Proves an equation by a chain of steps, each with its own proof | [Recipes and chains of equations](#recipes-and-chains-of-equations) |
+| `omega` | Proves facts of linear arithmetic over `Int` and `Nat`, using the hypotheses | [A first example](#a-first-example) |
+| `decide` | Proves a proposition with no variables by computing it | [Automation](#automation) |
+| `grind` | Combines many kinds of automatic reasoning, including arithmetic | [Automation](#automation) |
+| `exact?` | Searches the library for a fact that closes the goal | [Finding a proof](#finding-a-proof) |
+| `sorry` | Stands in for a missing proof, with a warning | [Developing proofs step by step](#developing-proofs-step-by-step) |
+| `\| _ => sorry` | As the last case of `induction` or `cases`, stands in for every case not yet written | [Goals and hypotheses](#goals-and-hypotheses) |
+| `rename_i x y` | Names the inaccessible variables, marked `✝`, in order | [Goals and hypotheses](#goals-and-hypotheses) |
+| `·` | Focuses on the first goal, which must be finished before the next `·` | [Other forms of proof: `assoc`](#other-forms-of-proof-assoc) |
+| `t1 <;> t2` | Runs `t1`, then `t2` on every goal that `t1` produces | [`map` and `filter`](#map-and-filter) |
+| `t1; t2` | Runs `t1`, then `t2`, on the same line | [Other forms of proof: `assoc`](#other-forms-of-proof-assoc) |
+| `all_goals t` | Runs `t` on every goal | [Other forms of proof: `assoc`](#other-forms-of-proof-assoc) |
+
+### Tactics in the Lean files
+
+These appear in the Lean files, but not in the main body of the companion. Most are for the logic of `∧`, `∨`, `∃` and `↔`, which [`Logic.lean`](HaskellCraft/Logic.lean) introduces with examples.
+
+| Tactic | What it does | Used in |
+|---|---|---|
+| `apply f` | Works backwards: to prove `q` using `f : p → q`, it is enough to prove `p` | `Logic.lean`, `Streams.lean` |
+| `constructor` | Splits a goal `A ∧ B`, or `A ↔ B`, into two goals | `Logic.lean`, `AdditionalChapter9.lean` |
+| `left`, `right` | Proves `A ∨ B` by proving `A`, or by proving `B` | `Expr.lean` |
+| `obtain ⟨x, h⟩ := e` | Takes apart a fact `e` that is an `∧` or an `∃` | `Logic.lean`, `Expr.lean` |
+| `rcases h with h1 \| h2` | Takes apart a hypothesis, giving one case for each side of an `∨` | `Expr.lean`, `Streams.lean` |
+| `rintro` | `intro` and `rcases` together; `rintro rfl` introduces `x = a` and replaces `x` by `a` everywhere | `Expr.lean`, `Streams.lean` |
+| `refine ⟨?_, ?_⟩` | Gives part of a proof, leaving a goal for each `?_` | `Expr.lean` |
+| `by_cases h : p` | Splits on whether `p` holds, with `h : p` in one case and `h : ¬p` in the other | `AdditionalChapter11.lean` |
+| `simp_all` | Simplifies the goal and every hypothesis, using each to simplify the others | `AdditionalChapter9.lean` |
+| `simpa [f] using e` | Simplifies both the goal and `e`, then closes the goal with `e` | `Expr.lean` |
+| `unfold f` | Replaces `f` by its definition, one step | `Expr.lean` |
+| `show P` | Restates the goal as `P`, which must be the same by definition | `Expr.lean` |
+| `conv` | Rewrites in one chosen part of the goal | `Streams.lean` |
+| `fun_induction f x` | Induction following the recursion of `f`, like `induction x using f.induct` | `Expr.lean` |
+| `induction n using Nat.strongRecOn` | Strong induction: the hypothesis holds for every smaller number, not just `n - 1` | `Expr.lean` |
+
+### Commands and keywords
+
+| Command | What it does | First explained |
+|---|---|---|
+| `def`, `theorem` | Define a function or value, and state and prove a theorem | [A first example](#a-first-example) |
+| `example` | States and proves a result without naming it | [A result that fails](#reverse-and--a-result-that-fails) |
+| `inductive`, `open`, `namespace` | Define a type, use short names, group definitions | [Appendix A: Types](#types) |
+| `infixr`, `infixl` | Declare an operator | [Appendix A: Operators](#operators) |
+| `termination_by`, `decreasing_by` | Give a measure for a recursive definition, and prove that it decreases | [Other forms of proof: `assoc`](#other-forms-of-proof-assoc) |
+| `partial def` | Defines a function without a termination proof; it can be run, but not reasoned about | [Every function must be total](#every-function-must-be-total) |
+| `#eval e` | Evaluates `e`, showing the result in the InfoView | [Experimenting](#experimenting) |
+| `#check e` | Shows the type of `e` | [Experimenting](#experimenting) |
+| `#print f` | Shows the definition of `f`, including the program a tactic proof builds | [Proofs are programs](#proofs-are-programs) |
+| `#print axioms t` | Shows what the theorem `t` depends on, including any `sorry` | [What Lean checks](#what-lean-checks-and-what-it-doesnt) |
+| `set_option pp.parens true` | Makes Lean show all the brackets in what it prints | [Appendix A: Operators](#operators) |
+
 # NOTES
 
 Material not yet placed in the companion. Everything covered by the main body (especially "Why Lean works this way", the Chapter 17 section, "Getting started with Lean" and "Writing proofs in Lean") and by Appendix A has been removed.
@@ -1790,70 +1867,7 @@ Generalizing the statement. Some theorems can't be proved by induction as they s
 
 Lemmas. A long proof is easier as a series of lemmas, each simple: the round trip takes about a dozen, for digits, for numbers, and for `parse` in terms of `parse'`, before the main induction.
 
-## First steps
-
-Introduce each tactic where it first appears; later lists only mention new uses. A table of all the tactics, with where each first appears, could go at the end.
-
-Chapter 9
-- `by`
-- `induction ... with`  
-- the induction hypothesis
-- `simp` 
-- `simp only`
-- `simp [f]` uses `f`'s defining equations, which Lean names `f.eq_1`, `f.eq_2`, ...: these are the book's labels, (sum.1), (sum.2) and so on. This is the main link between the book's proofs and the Lean ones.
-- `omega`
-- sequencing of steps
-
-Chapter 9 additional
-- `induction ... generalizing ... with`
-- `cases`
-- `<;>`
-- `constructor` (used on `\and` goal)
-- `simp_all`
-- `intro`
-
-Chapter 11
-- `funext`
-- `exact`
-
-Chapter 11 additional
-- application of theorems to specialise them, with explicit arguments, as in `foldr_append (· + ·) 0 ...`
-- `.symm`, to use an equation the other way round
-- `have`
-- `simp ... at h`, to simplify a hypothesis rather than the goal; needed when the induction hypothesis is stated with `∘'`
-- `by_cases h : p` splits the goal on whether the proposition `p` holds, with `h : p` in one case and `h : ¬p` in the other. Not to be confused with `cases`, which creates goals by splitting on a value of an inductive type (or on a hypothesis such as `A ∨ B`), or with `case tag =>`, which picks one existing goal by its tag, such as `case pos` after `by_cases`.
-
-Chapter 14
-- induction over `inductive`
-- multiple induction hypotheses
-- `split`
-- `rw`
-- `rw` with an equation from overlapping patterns leaves a side goal: the condition under which that equation applies (`eval_assoc`, `case2`)
-- `induction ... using assoc.induct`: functional induction, following the recursion of `assoc` rather than the structure of the type; the main new idea in `eval_assoc`
-- dot notation: three different things to separate.
-  - `·` as a bullet, focusing on one goal.
-  - `·` as the gap in an anonymous function, as in `(x + ·)`, which is `fun y => x + y`, Haskell's section `(x +)`.
-  - `.` for field notation, as in `(index xs n).map f`, which is `Option.map f (index xs n)`.
-  - The first two are the same character, typed `\.`.
-
-Chapter 14 additional
-- `rfl`
-- `grind`, briefly: what it does, and that its arithmetic is linear only
-- `¬ ∀ ...` proved by a counterexample (see "The logical model")
-- `mutual` induction and the explicit recursive call of theorems.
-
-Chapter 17
-- induction with three cases: the extra base case `undef`
-- `Option` for undefined results, with `<$>` (`fmap`) and `>>=`
-- `congr`
-
-Chapter 17 additional
-- `induction ... generalizing` and `cases n` on `Nat`, to use the hypothesis at a smaller index (`map_index`)
-- `cases ys with` inside an induction case, splitting on a second list (`zipWith_index`)
-- two `by_cases` combined with `<;>`, giving four cases (`filter_filter`)
--  ignoring the streams stuff for the moment
-
-Expr (Expr.hs in Lean)
+### Tactics and pitfalls met in Expr (Expr.hs in Lean)
 - `fun_induction f e`: induction following the recursion of `f`, like `induction ... using assoc.induct` in Chapter 14. There is one case for each equation of `f`, named `case1`, `case2`, ... in the order of the equations, not after constructors.
 - naming in `| caseN ... =>`: the names bind in order, first the variables of that equation, then its local definitions (`let`s), then the induction hypotheses. In `simplify_eval`, `| case1 e1 r ih =>` names `e1`, then `r := simp' e1`, then the hypothesis. Giving too few names leaves the later ones unnamed (shown with `✝`), and giving one name for each of the first two makes the second one the `let`, not the hypothesis, which is an easy mistake to make. The infoview shows which is which.
 - `simp +zetaDelta` unfolds local definitions such as `r := simp' e1`, which `simp` otherwise leaves alone; `exact` unfolds them anyway when it checks that two things are the same.

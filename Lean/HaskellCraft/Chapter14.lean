@@ -40,12 +40,14 @@ inductive Tree (α : Type) where
 open Tree
 
 def mapTree (f : α → β) : Tree α → Tree β
-  | nil          => nil                                         -- (mapTree.1)
-  | node x t1 t2 => node (f x) (mapTree f t1) (mapTree f t2)    -- (mapTree.2)
+  | nil          => nil                         -- (mapTree.1)
+  | node x t1 t2 =>
+      node (f x) (mapTree f t1) (mapTree f t2)  -- (mapTree.2)
 
 def collapse : Tree α → List α
-  | nil          => []                                          -- (collapse.1)
-  | node x t1 t2 => collapse t1 +++ [x] +++ collapse t2         -- (collapse.2)
+  | nil          => []                          -- (collapse.1)
+  | node x t1 t2 =>
+      collapse t1 +++ [x] +++ collapse t2       -- (collapse.2)
 
 /-- (map-collapse): `map f (collapse tr) = collapse (mapTree f tr)`.
 The `node` case has two induction hypotheses, `hyp1` and `hyp2`, one for
@@ -55,7 +57,8 @@ theorem map_collapse (f : α → β) (tr : Tree α) :
   induction tr with
   | nil => simp [collapse, mapTree, myMap]
   | node x tr1 tr2 hyp1 hyp2 =>
-      simp [collapse, mapTree, map_append, myMap, myAppend, hyp1, hyp2]
+      simp [collapse, mapTree, map_append,
+            myMap, myAppend, hyp1, hyp2]
 
 -- ---------------------------------------------------------------------
 -- The `Maybe` type (book: "The Maybe type")

@@ -11,7 +11,7 @@ Lean and Haskell are different languages and systems with different properties a
 Functions in Lean are required to be total – to be defined on their whole domain, omitting no cases, and to _terminate_ on all inputs. Most of the definitions we give can be seen to terminate structurally: that is, it is clear how any recursive calls made by a function are to structurally simpler arguments. In cases where this is not explicit a more complicated argument is needed to make it evident to the system that the definition indeed terminates in all cases.
 
 Evaluation in Lean is strict: arguments to function applications are evaluated before the body of the function. By contrast, Haskell evaluation is lazy: evaluation begins with the function body and arguments are only evaluated when needed, if at all. 
-Since all the Haskell functions we consider here are _pure_ in having no side-effects, a different evaluation order makes no difference to the final value of a function application, and so the translation of functions into Lean is faithful.
+Since all the Haskell functions we consider here are _pure_ in having no side-effects, and they always terminate, a different evaluation order makes no difference to the final value of a function application, and so the translation of functions into Lean is faithful. ([Evaluation order](#evaluation-order), in Appendix A, says more about this.)
 
 Lean contains the equivalent of algebraic types, including a built-in type of list, and so translation there is straightforward. However, `Nat` and `Int` are different types; subtraction on `Nat` stops at 0, so `3 - 5 = 0`, and patterns on `Nat` use `n + 1` where Haskell definitions often use `n - 1` in the body. There is no simple equivalent of machine floating-point, `Float`, so definitions using that type need to be translated in a different way. Strings in Lean are a distinct type, rather than being a synonym for lists of `Char`; they can be converted to `List Char` using the `toList` function.
 
@@ -25,7 +25,7 @@ What we see in the Lean code is a description of how to build a proof – like a
 
 ## Our approach
 
-If you're already familiar with Lean, then the Lean files [here](https://github.com/simonjohnthompson/haskellcraft/tree/main/Lean) should be self-explanatory: they show the Lean versions of the code, theorems and proofs in the various chapters of the book. To check your understanding, you could try the exercises there in the `“Additional….lean”` files, which build on the examples given in the text.
+If you're already familiar with Lean, then the Lean files [here](https://github.com/simonjohnthompson/haskellcraft/tree/main/Lean) should be self-explanatory: they show the Lean versions of the code, theorems and proofs in the various chapters of the book. The `Additional….lean` files contain the book's exercises from the same sections, with their proofs: to check your understanding, try each exercise yourself before looking at the proof.
 
 If you don't know Lean, this document aims to tell you enough about Lean so that you can understand the Lean files incrementally, chapter by chapter. There is abundant information about Lean online, and in particular [Functional Programming in Lean](https://lean-lang.org/functional_programming_in_lean/) is a textbook on Lean as a functional programming language, and [Mathematics in Lean](https://leanprover-community.github.io/mathematics_in_lean/mathematics_in_lean.pdf) is a course on formalising mathematics in the Lean interactive proof assistant.
 
@@ -54,9 +54,9 @@ theorem sum_doubleAll (xs : List Int) :
 ```
 Informally, “summing a list all of whose elements are doubled gives the same result as doubling the sum of the original list”. Declaring a theorem is just like our earlier definitions: this theorem is called `sum_doubleAll`, and has the parameter `xs`. This means it applies to _all_ lists of integers, `xs`. The statement of the theorem follows the `:`, and is the _type_ expressing an equality between two expressions.  
 
-- The fact this _is_ a definition is signalled by the definition operator `:=` which can be read as _‘is defined to be …’_.
+- The fact that this _is_ a definition is signalled by the definition operator `:=` which can be read as _‘is defined to be …’_.
 - All definitions in Lean use this, except definitions by pattern matching (like those of `doubleAll` and `mySum` above!)
-- It is, in fact, the definition of a _function_ that proves the theorem for every `xs`, list of Integer; in other words it proves the result **for all** `xs`. 
+- It is, in fact, the definition of a _function_ that proves the theorem for every `xs`, list of integers; in other words it proves the result **for all** `xs`. 
 
 This theorem is proved like this:
 
@@ -103,7 +103,7 @@ We can only do this by loading the file into the Lean system, and interacting wi
 
   ![DoubleAll 5](HaskellCraft/Images/DoubleAll5.png)
 
-- At the end of the proof, position 6, we see that `omega` has given us the needed arithmetic, and has also automatically applied the induction hypothesis too.
+- At the end of the proof, position 6, we see that `omega` has given us the needed arithmetic, and has also automatically applied the induction hypothesis.
 
   ![DoubleAll 6](HaskellCraft/Images/DoubleAll6.png)
 
@@ -122,7 +122,7 @@ We’ve just seen how to understand a complete proof, following the stages of th
   
   ![Using sorry](HaskellCraft/Images/Sorry.png)
 
-  As you can see from the image, a theorem proved using `sorry` is marked with a warning in VS Code. But note, *theorems that depend on a theorem will not be marked*. The VS Code callout in this case gives information about how to track dependencies across theorems, and so to track uses of `sorry` across proofs.
+  As you can see from the image, a theorem proved using `sorry` is marked with a warning in VS Code. But note, *theorems that depend on a theorem proved with `sorry` will not be marked*; [What Lean checks, and what it doesn't](#what-lean-checks-and-what-it-doesnt) shows how to find them with `#print axioms`. The VS Code callout in this case gives information about how to track dependencies across theorems, and so to track uses of `sorry` across proofs.
 
   Using `sorry` allows us to develop a proof top-down, systematically replacing these “holes” with proofs (including proofs that themselves contain `sorry`).
 
@@ -1016,7 +1016,7 @@ partial def pfact (n : Int) : Int :=
 
 This is the price of totality. Some definitions need an argument for why they terminate, and a function Lean can't see to terminate can be run but not reasoned about. In return, every Lean value is defined, and every value of an `inductive` type is finite. This is why the conditions "for all finite" and "for all defined" disappeared from the theorems in the last three sections. Those theorems are about finite, defined values in the book too, so they carry over to Lean directly. The next section looks at Chapter 17, where the book's proofs are about lazy evaluation and about lists that are partial or infinite, and these have to be modelled explicitly in Lean.
 
-### What's new in this section
+### What's new: proofs as programs and totality
 
 - **Propositions are types, and proofs are programs**: the Curry–Howard correspondence.
 - **`Prop`** is the type of propositions. **`→`** is both implication and the function type, and **`⟨…⟩`** builds or takes apart a pair, such as a proof of `p ∧ q`.
@@ -1418,7 +1418,6 @@ The advice the book gives about finding proofs applies just as well in Lean.
 - **Find the proof on paper first**, in the book's style: write out `(base)`, `(ind)` and `(hyp)`, and simplify each side. Then translate it into Lean. If you know which definitions and which facts each step needs, you know what to give to `simp`.
 - **Use lemmas.** When a proof gets stuck on a fact that is true but not obvious, prove the fact separately, as a lemma, and use it. This is how `reverse_append` used `append_nil` and `append_assoc` in [Chapter 9](#reverse-and--using-lemmas). Lemmas are to proofs what auxiliary functions are to programs.
 - **Generalise.** When the induction hypothesis is too weak to finish the proof, prove a more general statement, as `shunt_shunt_nil` did for `rev_rev` in [Chapter 9](#generalizing-the-proof-goal). This is the proof counterpart of generalising a function, as when `rev` is defined using `shunt`, which has an extra argument, the accumulator.
-
 - **Look in the library.** Lean's library contains a great many facts about its own types and functions. The functions in this project are its own, `myMap` and the rest, so library facts about `List.map` don't apply to them. But facts about numbers, and about Lean's own types such as `Option`, do, as `Int.mul_zero` did for `sum_doubleAll` and `Functor.map_map` did in Chapter 17. `exact?` searches the library for a fact that closes the goal: on the goal `(xs.filter p).length ≤ xs.length` it suggests `exact List.length_filter_le p xs`. Library names follow conventions that make them possible to guess: a name starts with the namespace of the main type or function, and then describes the statement, so `List.length_filter_le` says that the length of a filtered list is less than or equal to the length of the list, and `Nat.lt_succ_iff` that `a < b + 1` if and only if `a ≤ b`.
 
 ### Automation
@@ -1489,7 +1488,7 @@ Lean distinguishes between two kinds of truth value, and the difference shows up
 - **`rfl`** proves an equation whose two sides are the same, and also one whose two sides compute to the same value. `myLength [1, 2, 3] = 3` is proved by `rfl`, since the left-hand side computes to `3`. So was the base case of `append_nil`, in [Chapter 9](#reverse-and--using-lemmas): `[] +++ []` computes to `[]` by the first equation of `+++`.
 - **Constructors.** Values built with different constructors of an `inductive` type are never equal: `[]` is never `x :: xs`, and `undef` is never `cons x xs`. And a constructor is *injective*: if `x :: xs = y :: ys`, then `x = y` and `xs = ys`. `simp` knows both facts. On a hypothesis `h : x :: xs = y :: ys`, `simp at h` gives `h : x = y ∧ xs = ys`, and on an equation between different constructors it gives `False`, which is how `reverse_append_fails` was finished in [Chapter 17](#reverse-and--a-result-that-fails).
 
-### What's new in this section
+### What's new: writing proofs
 
 - **`have`** works forwards, adding a new fact to the hypotheses.
 - **`| _ => sorry`** covers all the cases not yet written in an `induction` or `cases`.
@@ -1531,7 +1530,7 @@ This appendix collects what you need to read the Lean files, and to translate Ha
 
 ### Writing definitions
 
-**`:=` and `=`.** A definition uses `:=`, read as "is defined to be". Lean keeps `=` for equality as a proposition, the kind of statement theorems make, and `==` for the Boolean test, as in Haskell. The type comes first, after the name and any named arguments:
+**`:=` and `=`.** A definition uses `:=`, read as "is defined to be". Lean keeps `=` for equality as a proposition, the kind of statement theorems make, and `==` for the Boolean test, as in Haskell. The type follows the name and any named arguments, before the `:=`:
 
 ```lean
 def size : Int := 12 + 13
@@ -1832,23 +1831,13 @@ These appear in the Lean files, but not in the main body of the companion. Most 
 
 ## Appendix C: Further examples
 
-The Lean files contain more than the main body of this companion covers: the book's exercises, all proved, in the `Additional….lean` files, and a larger example, `Expr.lean`. This appendix is a guide to them, pointing out what each contains that is new. The tactics they use are all listed in [Appendix B](#appendix-b-tactics-and-commands).
+The Lean files contain more than the main body of this companion covers: the book's exercises, nearly all proved, in the `Additional….lean` files, and a larger example, `Expr.lean`. This appendix is a guide to them, pointing out what each contains that is new. The tactics they use are all listed in [Appendix B](#appendix-b-tactics-and-commands).
 
 ### The exercises
 
 **[`AdditionalChapter9.lean`](HaskellCraft/AdditionalChapter9.lean)** proves the Chapter 9 exercises: associativity of `||`, facts about `elem` and `++`, arithmetic on `Nat`, and `zip` and `unzip`. The `elem` theorems are about lists of any type with an equality test, `[BEq α]`. To prove anything about `==`, they also need `[LawfulBEq α]`, which says that `x == y` is `true` exactly when `x = y`. With it, `simp` can turn the Boolean test into an equation; without it, `==` could be any function at all.
 
-**[`AdditionalChapter11.lean`](HaskellCraft/AdditionalChapter11.lean)** proves equations between functions, by extensionality: for `flip`, `curry` and `uncurry`, `iter`, and the idempotence of `abs` and `signum`. Its most interesting theorems are about `foldr` and `++`, the law that the [Chapter 11 section](#libraries-of-theorems) connects with MapReduce. The book states it with two side conditions, that `f` is associative and that `st` is an identity for it, and in Lean these become hypotheses of the theorem:
-
-```lean
-theorem foldr_append (f : α → α → α) (st : α)
-    (assoc : ∀ x y z, f x (f y z) = f (f x y) z)
-    (idl : ∀ x, f st x = x)
-    (xs ys : List α) :
-    myFoldr f st (xs +++ ys) = f (myFoldr f st xs) (myFoldr f st ys)
-```
-
-Writing the proof showed that the book's conditions are more than is needed: `st` only has to be an identity on the left, so the condition that it is an identity on the right was dropped. The file then gets `sum (xs ++ ys) = sum xs + sum ys` as a special case, by applying `foldr_append` to `(· + ·)`, `0`, and proofs of the two conditions for addition, as the book does.
+**[`AdditionalChapter11.lean`](HaskellCraft/AdditionalChapter11.lean)** proves equations between functions, by extensionality: for `flip`, `curry` and `uncurry`, `iter`, and the idempotence of `abs` and `signum`. It also contains the proofs about `foldr` and `++` described in [Libraries of theorems](#libraries-of-theorems), and the special case for `sum`.
 
 **[`AdditionalChapter14.lean`](HaskellCraft/AdditionalChapter14.lean)** has the widest range.
 
@@ -1960,7 +1949,7 @@ theorem parse_print (e : Expr) (hv : lowerVars e) :
 
 **Unfolding `parse`.** `parse` is defined using `parse'`, which, like `simp'`, returns a proof along with its result. `parse'` is defined by well-founded recursion, and `simp [parse']` doesn't unfold it one step, but `rw [parse'.eq_def]` does. The `match` in its definition then appears in the goal, and `split` gives one goal for each branch. Because the result of `parse' s` contains a proof about `s`, Lean sometimes can't rewrite `s` inside it, and the error message is "motive is not type correct". The way round it is to rewrite while the goal is still about `parse`, and only then unfold `parse` to `parse'`.
 
-**Logic.** The lemmas use the tactics for `∧`, `∃` and `↔` listed in [Appendix B](#tactics-in-the-lean-files): `obtain` to take apart facts, `refine` to split a goal into parts, and `rintro rfl` to replace a variable by its value. A fact of the form `A ↔ B` is used in one direction with `.mp`, from `A` to `B`, or `.mpr`, from `B` to `A`, as in `parse_eq_some.mp`. One example is `digit_not_letter`, which proves that a digit is not `'('`, not a letter, and not `'-'`. For particular characters `decide` could do this, by computing, but here the character `c` is a variable, so there is nothing to compute, and the proof has to use what is known about `c`.
+**Logic.** The lemmas use the tactics for `∧`, `∃` and `↔` listed in [Appendix B](#tactics-in-the-lean-files): `obtain` to take apart facts, `refine` to split a goal into parts, and `rintro rfl` to replace a variable by its value. One example is `digit_not_letter`, which proves that a digit is not `'('`, not a letter, and not `'-'`. For particular characters `decide` could do this, by computing, but here the character `c` is a variable, so there is nothing to compute, and the proof has to use what is known about `c`. A fact of the form `A ↔ B` is used in one direction with `.mp`, from `A` to `B`, or `.mpr`, from `B` to `A`, as in `parse_eq_some.mp`.
 
 **Booleans and propositions.** `lowerVars` tests a variable with `'a' ≤ v && v ≤ 'z'`. Here `'a' ≤ v` is a proposition, but `&&` combines Booleans, so Lean converts each proposition to a Boolean with the function `decide`, and the hypothesis `lowerVars (var v)` appears in the InfoView as
 

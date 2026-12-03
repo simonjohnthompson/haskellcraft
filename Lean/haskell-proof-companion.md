@@ -1727,6 +1727,14 @@ This is structural recursion, since `n` is a part of `n + 1`, so Lean accepts 
 
 **Strings.** In Haskell, `String` is `[Char]`. In Lean, `String` is a type of its own, with its own `++`. `s.toList` gives the list of characters, so `"abc".toList` is `['a', 'b', 'c']`, and the library lemma `String.toList_append` says that `(s ++ t).toList = s.toList ++ t.toList`.
 
+### Evaluation order
+
+Lean evaluates strictly and Haskell lazily. As the [Chapter 17 section](#laziness-and-proof-chapter-17) explains, this doesn't affect the translation of definitions: the functions are pure, so if two orders of evaluation both give a value, it is the same value, and in Lean every function is total, so every order gives a value. Two further points are worth knowing about the Haskell side.
+
+**Whether, not which.** Haskell is pure but not total, so the order of evaluation can change *whether* an expression has a value, but not *which* value it has. The book's example, from Chapter 17, is `const 17 undef`. Lazy evaluation never looks at the second argument of `const`, and gives `17`; strict evaluation evaluates `undef` first, and never finishes. Lazy evaluation is the safest order: if any order of evaluation gives a value, lazy evaluation does too. (This is the *standardisation theorem* of the lambda calculus.) In Lean the question doesn't arise, since every function is total.
+
+**Where evaluation shows through.** Two features of Haskell can tell apart things that the equations say are the same. `unsafePerformIO` runs input/output inside an ordinary expression, so that the effects happen when, and whether, the expression is evaluated, and replacing equals by equals is no longer safe. And `seq` evaluates its first argument before returning its second. A function written as `\x -> …` counts as evaluated already, so `seq (\x -> undefined x) ()` gives `()`, but `seq undefined ()` is undefined. The two functions give the same result on every argument, but `seq` distinguishes them, so extensionality, as the book states it in Chapter 11, holds only for defined functions. Lean has escape hatches too, such as `unsafe` definitions, `implemented_by`, which replaces the code that is run, and `IO`, but they affect only the compiled code that runs when you use `#eval`, never what can be proved.
+
 ### Typing symbols
 
 Lean uses mathematical symbols, which the editor lets you type with a backslash and a short name: typing `\a` gives `α`, for instance. If you hover over a symbol in a file, the editor shows how to type it. The ones used in this companion are:
@@ -1748,11 +1756,6 @@ Lean uses mathematical symbols, which the editor lets you type with a backslash 
 # NOTES
 
 Material not yet placed in the companion. Everything covered by the main body (especially "Why Lean works this way", the Chapter 17 section, "Getting started with Lean" and "Writing proofs in Lean") and by Appendix A has been removed.
-
-## Laziness: points not yet covered
-
-- In Haskell, which is pure but not total, evaluation order can change *whether* there is a value, but not *which* value. Lazy evaluation terminates whenever any order does (the standardization theorem); strict evaluation can loop where lazy evaluation succeeds, as with `const 17 undef`.
-- Caveats in Haskell: `unsafePerformIO` makes evaluation order observable; and `seq` distinguishes `undefined` from `\x -> undefined x`, so eta-equivalence, and with it extensionality as stated in Chapter 11, holds only for defined functions. Lean's escape hatches (`unsafe`, `IO`, `implemented_by`) only affect compiled code run by `#eval`, never what can be proved.
 
 ## For an appendix of further examples (Expr.lean and the Additional files)
 

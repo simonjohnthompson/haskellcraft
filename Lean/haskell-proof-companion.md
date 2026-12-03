@@ -881,7 +881,7 @@ In its section on [a little logic](https://simonjohnthompson.github.io/haskellcr
 1 litre costs 27p  ⇒  4 litres cost £1.08
 ```
 
-This doesn't tell us what 4 litres cost, only what follows if the assumption holds. The book then gives another way to see it: a proof of `A ⇒ B` is a *process* for turning a proof of `A` into a proof of `B`.
+This doesn't tell us what 4 litres cost, only what follows if the assumption holds. To use it, we need evidence for the assumption, such as a receipt showing that petrol was bought at 27p a litre; the arithmetic then turns that evidence into evidence that 4 litres cost £1.08. The book then gives another way to see it: a proof of `A ⇒ B` is a *process* for turning a proof of `A` into a proof of `B`.
 
 In Lean this is meant literally. A proposition is a type, and a proof of it is a value of that type. A proof of `A → B` (Lean writes `→` for both implication and function types) is a function from proofs of `A` to proofs of `B`. So using an implication means applying a function:
 
@@ -932,6 +932,8 @@ This link between logic and programming is called the *Curry–Howard correspond
 | Proof by induction | Definition by recursion |
 | Checking a proof | Type checking |
 
+The disjunction row works in the same way as the others. A value of `Either A B` is either `Left a`, with `a` a value of `A`, or `Right b`, with `b` a value of `B`. In the same way, a proof of `A ∨ B` is either a proof of `A` or a proof of `B`, and it records which.
+
 Some rows of the table have come up already:
 
 - **For all.** The theorem `sum_doubleAll` has a parameter `(xs : List Int)`, so its proof is a function. Given any list `xs`, it returns a proof of `mySum (doubleAll xs) = 2 * mySum xs` for that `xs`. This is why a theorem can be applied to arguments, as in `map_comp f g xs` in Chapter 11. The type is *dependent* because the type of the result, the equation, depends on the value of the argument `xs`.
@@ -977,7 +979,7 @@ fact n
   | otherwise   = n * fact (n-1)
 ```
 
-On a negative argument the recursion never stops: `fact (-2)` calls `fact (-3)`, which calls `fact (-4)`, and so on. The book's point is that the value of `fact (-2)` is undefined, so even a law as simple as `0 * e = 0` fails when `e` is `fact (-2)`. This is why the book's results are stated "for all defined values". Lean rejects the same definition:
+On a negative argument the recursion never stops: `fact (-2)` calls `fact (-3)`, which calls `fact (-4)`, and so on. The book's point is that the value of `fact (-2)` is undefined, so even a law as simple as `0 * e = 0` fails when `e` is `fact (-2)`. This is why the book's results are stated "for all defined values". Under Curry–Howard there is a further problem: `fact (-2)` is not a value of type `Integer` at all, so it can't be read as a proof of anything. Lean rejects the same definition:
 
 ```lean
 def fact (n : Int) : Int :=
@@ -992,15 +994,15 @@ h✝ : ¬(n == 0) = true
 ⊢ sizeOf (n - 1) < sizeOf n
 ```
 
-No proof is possible here, since `fact` really doesn't terminate on negative numbers. In Lean the natural definition is on `Nat`, the natural numbers, where the recursion is structural:
+No proof is possible here, since `fact` really doesn't terminate on negative numbers. The fix is to change the test from `n == 0` to `n ≤ 0`, so that `fact` gives `1` on every argument that is not positive. That is not enough on its own, because Lean still can't see why the recursion stops. We also say what decreases, as we did for `assoc`:
 
 ```lean
-def natFact : Nat → Nat
-  | 0     => 1
-  | n + 1 => (n + 1) * natFact n
+def fact (n : Int) : Int :=
+  if n ≤ 0 then 1 else n * fact (n - 1)
+termination_by n.toNat
 ```
 
-Now `0 * natFact n = 0` holds for every `n`, with no condition about definedness, and `simp` proves it.
+`n.toNat` is `n` as a natural number, with negative numbers going to `0`. On each recursive call `n` is positive, so `(n - 1).toNat` is smaller than `n.toNat`, and Lean proves this by itself, with no `decreasing_by`. Now `#eval fact (-2)` gives `1`, and `0 * fact n = 0` holds for every `n`, with no condition about definedness: `simp` proves it. (Defining `fact` on `Nat`, the natural numbers, would also work, with structural recursion.)
 
 Lean has one way out. A function declared with `partial def` doesn't have to be shown to terminate:
 

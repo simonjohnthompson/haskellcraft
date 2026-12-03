@@ -29,7 +29,7 @@ If you're already familiar with Lean, then the Lean files [here](https://github.
 
 If you don't know Lean, this document aims to tell you enough about Lean so that you can understand the Lean files incrementally, chapter by chapter. There is abundant information about Lean online, and in particular [Functional Programming in Lean](https://lean-lang.org/functional_programming_in_lean/) is a textbook on Lean as a functional programming language, and [Mathematics in Lean](https://leanprover-community.github.io/mathematics_in_lean/mathematics_in_lean.pdf) is a course on formalising mathematics in the Lean interactive proof assistant.
 
-The companion follows the order of the book. It starts with a first example, the theorem that summing a doubled list is the same as doubling its sum, and uses it to show how to state a theorem in Lean, how a proof is written as a sequence of tactics, and how to follow a proof step by step in Lean's InfoView window. It then works through the proofs of Chapters 9, 11 and 14 in turn. Each proof is presented as the book gives it, then in Lean, together with whatever is new in the Lean version: a tactic, a way of structuring the proof with lemmas, or a way of strengthening the induction hypothesis. Some proofs are also shown failing, since seeing why an attempt doesn't work is often the best way to understand the one that does. After the examples come two sections about Lean itself: why Lean insists that every function is total, which follows from reading propositions as types and proofs as programs, and how Lean's strict evaluation relates to Haskell's lazy evaluation, the subject of Chapter 17. Then come three practical sections: on working with an AI assistant, on getting started with Lean and running the files yourself, and on writing proofs of your own. Reference material is gathered in two appendices: how Haskell definitions translate into Lean, including what to do when Lean won't accept one, and tables of the tactics and commands used, each with the place where it is first explained.
+The companion follows the order of the book. It starts with a first example, the theorem that summing a doubled list is the same as doubling its sum, and uses it to show how to state a theorem in Lean, how a proof is written as a sequence of tactics, and how to follow a proof step by step in Lean's InfoView window. It then works through the proofs of Chapters 9, 11 and 14 in turn. Each proof is presented as the book gives it, then in Lean, together with whatever is new in the Lean version: a tactic, a way of structuring the proof with lemmas, or a way of strengthening the induction hypothesis. Some proofs are also shown failing, since seeing why an attempt doesn't work is often the best way to understand the one that does. After the examples come two sections about Lean itself: why Lean insists that every function is total, which follows from reading propositions as types and proofs as programs, and how Lean's strict evaluation relates to Haskell's lazy evaluation, the subject of Chapter 17. Then come three practical sections: on working with an AI assistant, on getting started with Lean and running the files yourself, and on writing proofs of your own. Three appendices follow: how Haskell definitions translate into Lean, including what to do when Lean won't accept one; tables of the tactics and commands used, each with the place where it is first explained; and a guide to the further examples in the Lean files, the book's exercises and a larger example about expressions, with a parser, an evaluator, a compiler and a simplifier.
 
 ## A first example
 
@@ -1830,55 +1830,143 @@ These appear in the Lean files, but not in the main body of the companion. Most 
 | `#print axioms t` | Shows what the theorem `t` depends on, including any `sorry` | [What Lean checks](#what-lean-checks-and-what-it-doesnt) |
 | `set_option pp.parens true` | Makes Lean show all the brackets in what it prints | [Appendix A: Operators](#operators) |
 
-# NOTES
+## Appendix C: Further examples
 
-Material not yet placed in the companion. Everything covered by the main body (especially "Why Lean works this way", the Chapter 17 section, "Getting started with Lean" and "Writing proofs in Lean") and by Appendix A has been removed.
+The Lean files contain more than the main body of this companion covers: the book's exercises, all proved, in the `Additional….lean` files, and a larger example, `Expr.lean`. This appendix is a guide to them, pointing out what each contains that is new. The tactics they use are all listed in [Appendix B](#appendix-b-tactics-and-commands).
 
-## For an appendix of further examples (Expr.lean and the Additional files)
+### The exercises
 
-- `String.toList_append` says that `(s ++ t).toList = s.toList ++ t.toList`. In Expr.lean, `print` produces a `String` and `parse` takes a `List Char`, so the round-trip theorem is about `(print e).toList`.
-- Precedence of `::` and `+++` matters in proofs: see `filter_append` in AdditionalChapter14 (the general point is now in Appendix A, Operators).
-- the library is worth looking in before proving something yourself: the parsing proof in Expr.lean uses lemmas about decimal digits such as `Nat.toList_repr` and `Nat.toDigits_eq_ite`.
+**[`AdditionalChapter9.lean`](HaskellCraft/AdditionalChapter9.lean)** proves the Chapter 9 exercises: associativity of `||`, facts about `elem` and `++`, arithmetic on `Nat`, and `zip` and `unzip`. The `elem` theorems are about lists of any type with an equality test, `[BEq α]`. To prove anything about `==`, they also need `[LawfulBEq α]`, which says that `x == y` is `true` exactly when `x = y`. With it, `simp` can turn the Boolean test into an equation; without it, `==` could be any function at all.
 
-Subtypes: `{x : α // P x}` is the type of values `x` together with a proof of `P x`. A value of it is built with `⟨value, proof⟩`, and the value is taken out with `.1` (or `.val`). This is how `simp'` and `parse'` in Expr.lean carry the fact that their termination depends on: `parse'` returns `{p : Expr × List Char // p.2.length ≤ s.length}`, and `parse` takes the `.1` part.
+**[`AdditionalChapter11.lean`](HaskellCraft/AdditionalChapter11.lean)** proves equations between functions, by extensionality: for `flip`, `curry` and `uncurry`, `iter`, and the idempotence of `abs` and `signum`. Its most interesting theorems are about `foldr` and `++`, the law that the [Chapter 11 section](#libraries-of-theorems) connects with MapReduce. The book states it with two side conditions, that `f` is associative and that `st` is an identity for it, and in Lean these become hypotheses of the theorem:
 
-A `sorry` spreads further than its warnings show. Lean warns only about a declaration that contains `sorry` itself, not about one that uses a theorem proved with `sorry`. So, in Expr.lean, `execute_eval` is accepted without a warning once it is proved from `run_compile`, even while `run_compile` is still `sorry`. `#print axioms execute_eval` shows what a theorem really rests on: `sorryAx` in the list means that there is a `sorry` somewhere underneath. (`propext` and the others that may appear are standard axioms of Lean's logic.)
+```lean
+theorem foldr_append (f : α → α → α) (st : α)
+    (assoc : ∀ x y z, f x (f y z) = f (f x y) z)
+    (idl : ∀ x, f st x = x)
+    (xs ys : List α) :
+    myFoldr f st (xs +++ ys) = f (myFoldr f st xs) (myFoldr f st ys)
+```
 
-Theorems as functions:
-- this is also why a theorem can be proved by recursion, calling itself on smaller arguments, as in the `mutual` theorems for `GTree` in Chapter 14.
+Writing the proof showed that the book's conditions are more than is needed: `st` only has to be an identity on the left, so the condition that it is an identity on the right was dropped. The file then gets `sum (xs ++ ys) = sum xs + sum ys` as a special case, by applying `foldr_append` to `(· + ·)`, `0`, and proofs of the two conditions for addition, as the book does.
 
-Proving that something does not hold: `¬ ∀ ...` is proved by `intro`, then giving a counterexample and deriving a contradiction. This pattern recurs: `area_not_nonneg` (Chapter 14), `reverse_append_fails` (Chapter 17) and `rev_rev_fails` (Chapter 17 additional).
+**[`AdditionalChapter14.lean`](HaskellCraft/AdditionalChapter14.lean)** has the widest range.
 
-Propositions, Booleans and equality, beyond what is in "Writing proofs in Lean":
-- `simp` turns `(a == b) = true` into `a = b` (the lemma `beq_iff_eq`), so after `simp` tests appear as `=`. This needs `LawfulBEq`, which says that `==` agrees with `=` (Chapter 9 additional).
-- `rfl` proves `a = a`, and also `a = b` when `a` and `b` compute to the same thing (definitional equality), as in `weather_newWeather`.
-- different constructors of an inductive type are never equal, and a constructor is injective: from `cons x xs = cons y ys` follow `x = y` and `xs = ys`. `simp` knows both facts (from lemmas such as `List.cons.injEq`, and a built-in rule for different constructors), which is how it finishes counterexample proofs. The tactic `injection` and the principle `noConfusion` are the explicit versions.
+- `weather_newWeather` shows that two definitions of a function on seasons are equal. After `funext s`, `cases s <;> rfl` checks each of the four seasons by computation.
+- `Shape` and `area` use any ordered field in place of `Float`, about which nothing can be proved. Here `grind` does the arithmetic. `area_not_nonneg` shows, with a counterexample, a rectangle with a negative side, that not every area is non-negative, and the theorems after it prove that areas are non-negative under the right conditions.
+- `filter_append` shows the precedence of `::` and `+++` at work, as described in [Appendix A](#operators).
+- `GTree`, trees with any number of subtrees, is a *nested* type: its definition refers to `List (GTree α)`. Functions on it come in pairs defined together in a `mutual` block, one on trees and one on lists of trees, each calling the other. The theorems about them come in pairs too, and they are proved as recursive functions, which is possible because a proof is a program, as explained in [Why Lean works this way](#proofs-are-programs):
 
-`decide` has two roles, which are closely related.
-- The tactic `decide` proves a proposition by computing it. This works when the proposition is decidable (there is a `Decidable` instance: an algorithm that answers true or false) and has no variables: Lean runs the algorithm, and an answer of `true` is a proof. In the parsing proof in Expr.lean it settles facts about constants: `1 < 10` and `10 ≤ 10`, the conditions for base 10 in library lemmas such as `Nat.toDigits_eq_ite`, and `'-' ≠ '('`, which compares character codes.
-- The function `decide : (p : Prop) → [Decidable p] → Bool` turns a decidable proposition into a `Bool`. It appears in goals such as `if (decide ('a' ≤ c) && decide (c ≤ 'z')) = true then ...`: writing `'a' ≤ ch && ch ≤ 'z'` combines two propositions with the Boolean `&&`, so Lean inserts `decide` to turn each into a `Bool`, then `= true` to turn the result back into a proposition for the `if`. This is the `Prop`/`Bool` boundary in the opposite direction from the coercion of a `Bool` to `b = true`.
-- Limits of the tactic: it can't deal with variables. `'-' ≠ '('` can be decided, but `c ≠ '('` for an arbitrary digit `c` can't, as there is nothing to compute, so it needs a proof (`digit_not_letter` in Expr.lean). It also needs the algorithm to exist: it fails on `Temp`, which has no `DecidableEq`. And sometimes the computation gets stuck when Lean runs it while checking the proof; `decide +kernel` does the computation in Lean's kernel instead, as was needed for `Rat`.
+  ```lean
+  mutual
+  theorem map_flatten (f : α → β) :
+      (t : GTree α) → myMap f (flatten t) = flatten (mapGTree f t)
+    | leaf x   =>
+        by simp [myMap,flatten,mapGTree]
+    | gnode ts =>
+        by simp [flatten,
+                 map_flattenForest f ts,  -- induction
+                 mapGTree]
 
-### Finding and structuring proofs: the Expr.lean examples
+  theorem map_flattenForest (f : α → β) :
+      (ts : List (GTree α)) →
+        myMap f (flattenForest ts) = flattenForest (mapForest f ts)
+    | []      =>
+        by simp [mapForest,flattenForest,myMap]
+    | t :: ts =>
+        by simp [flattenForest, map_append, mapForest,
+                 map_flattenForest f ts, -- induction
+                 map_flatten f t]        -- induction
+  end
+  ```
 
-Test before proving. Before stating the round-trip theorem in Expr.lean, it was run with `#eval` on every integer from −2000 to 2000, every lower-case variable, and some larger expressions. That is how the condition on variables was found: `var 'A'` prints as `"A"`, which parses as the number 0. This is the book's advice from Chapter 9, to QuickCheck a property before trying to prove it, carried over to Lean. There are also property-testing libraries for Lean, such as Plausible.
+  Each theorem is defined by cases, like a function, and the calls to the theorems on smaller arguments, marked `-- induction`, are the induction hypotheses. Lean checks that the recursion terminates, so this is a proof by structural induction, written out by hand.
 
-Generalizing the statement. Some theorems can't be proved by induction as they stand, but can be once generalized: `shunt` in Chapter 9, and in Expr.lean `run_compile` for compiler correctness and `parse_print_gen` for the round trip. Generalizing can bring new hypotheses with it: `parse_print_gen` adds an arbitrary `rest` after the expression, and then needs `okNext rest`, that `rest` doesn't start with a digit, since otherwise `num 1` followed by `"2"` would be read as `num 12`. Each induction hypothesis is then used with a particular `rest`: the text that follows that subexpression.
+**[`AdditionalChapter17.lean`](HaskellCraft/AdditionalChapter17.lean)** proves the exercises on fp-lists, each by an induction with the two base cases `nil` and `undef`. `rev_rev_fails` is another result that doesn't hold for fp-lists, refuted with a counterexample like `reverse_append_fails` in the [Chapter 17 section](#reverse-and--a-result-that-fails). The theorems about indexing need more structure: `map_index` uses `generalizing` and then `cases` on the index, so that the hypothesis can be used at the index one smaller; `zipWith_index` uses `cases` on a second list inside the induction; and `filter_filter` combines two `by_cases` with `<;>`, giving four cases.
 
-Lemmas. A long proof is easier as a series of lemmas, each simple: the round trip takes about a dozen, for digits, for numbers, and for `parse` in terms of `parse'`, before the main induction.
+**[`AdditionalStreams.lean`](HaskellCraft/AdditionalStreams.lean)** contains exercises on infinite lists, using the streams of `Streams.lean`. Unlike the other exercise files, it leaves them with `sorry`, to be proved by induction on indices or by coinduction.
 
-### Tactics and pitfalls met in Expr (Expr.hs in Lean)
-- `fun_induction f e`: induction following the recursion of `f`, like `induction ... using assoc.induct` in Chapter 14. There is one case for each equation of `f`, named `case1`, `case2`, ... in the order of the equations, not after constructors.
-- naming in `| caseN ... =>`: the names bind in order, first the variables of that equation, then its local definitions (`let`s), then the induction hypotheses. In `simplify_eval`, `| case1 e1 r ih =>` names `e1`, then `r := simp' e1`, then the hypothesis. Giving too few names leaves the later ones unnamed (shown with `✝`), and giving one name for each of the first two makes the second one the `let`, not the hypothesis, which is an easy mistake to make. The infoview shows which is which.
-- `simp +zetaDelta` unfolds local definitions such as `r := simp' e1`, which `simp` otherwise leaves alone; `exact` unfolds them anyway when it checks that two things are the same.
-- a wildcard alternative, `| _ => sorry`, as the last case of `induction ... with`, `cases ... with` or `fun_induction ... with`, covers every case not yet given. It is the way to work through the cases one at a time: add each case above it. A lone `sorry` after the alternatives doesn't work, because there are no goals left there; Lean reports the missing cases instead.
-- unfolding a function defined by well-founded recursion, such as `parse'`: `simp [parse']` doesn't unfold it one step, but `rw [parse'.eq_def]` does. The `match` or `if` in its definition then appears in the goal, and `split` divides the goal into one case for each branch.
-- "motive is not type correct": when the type of a term depends on a value, rewriting that value fails with this error. `parse'` returns a proof about its argument `s`, so `rw` can't change `s` inside `parse' s = ...`. The fix is to rewrite first, while the goal is still about `parse`, and only then unfold to `parse'`. The message doesn't explain itself, so it is worth knowing.
-- logic tactics, for `∧`, `∃` and `↔`:
-  - `obtain ⟨_, h⟩ := e` takes apart a fact `e` that is an `∃` or an `∧`;
-  - `rintro rfl` introduces an equation `x = a` and replaces `x` by `a` everywhere, as in proving `c ≠ '('` from what is known about `c`;
-  - `refine ⟨?_, ?_, ?_⟩` splits a goal `A ∧ B ∧ C` into three goals;
-  - `h.mp` and `h.mpr` use one direction of `h : A ↔ B`, as with `parse_eq_some`.
-- strong induction: `induction n using Nat.strongRecOn` gives a hypothesis for every smaller number, not just `n - 1`. It is needed in `worker_toDigits`, where the hypothesis is used at `n / 10`.
-- `show`, to restate the goal in a form that is equal by definition, as in the negative case of `parse_num`.
-- `rename_i`, to name the variables that `split` and other tactics introduce unnamed (shown with `✝`).
+### A larger example: `Expr.lean`
+
+[`Expr.lean`](HaskellCraft/Expr.lean) is a translation of the book's program `Expr.hs`, about arithmetical expressions with variables:
+
+```lean
+inductive Expr where
+  | num : Int → Expr
+  | var : Char → Expr
+  | add : Expr → Expr → Expr
+  | mul : Expr → Expr → Expr
+```
+
+It defines a printer, `print`, and a parser, `parse`; evaluation, `eval`, with the values of the variables given by an environment; a compiler, `compile`, to the instructions of a simple stack machine, with `run` to run them; and a simplifier, `simplify`. Where the Haskell functions are partial, as `parse` and `run` are, the Lean versions return an `Option`. The file proves three theorems about these functions, each of which brings in something new.
+
+#### Compiler correctness
+
+The first theorem says that compiling an expression and running the code gives the value of the expression:
+
+```lean
+theorem execute_eval (env : Env) (e : Expr) :
+    execute env e = some (eval env e)
+```
+
+As with `rev_rev` in [Chapter 9](#generalizing-the-proof-goal), this can't be proved by induction directly. `run` takes the rest of the program and the stack as arguments, and the induction hypotheses need to hold for any program and stack, so the theorem is generalised:
+
+```lean
+theorem run_compile (env : Env) (e : Expr) (cont : Program) (stack : Stack) :
+    run (compile e ++ cont) env stack = run cont env (eval env e :: stack)
+```
+
+Running the code for `e` followed by `cont` is running `cont` with the value of `e` on top of the stack. This is proved by induction on `e`, generalising `cont` and `stack`, and `execute_eval` follows by taking both to be empty.
+
+This pair also shows how far a `sorry` reaches. If `run_compile` is left with `sorry`, Lean warns about it, but not about `execute_eval`, which uses it. `#print axioms` gives it away:
+
+```text
+'Expressions.execute_eval' depends on axioms: [propext, sorryAx]
+```
+
+#### Simplification: nested recursion
+
+`simplify` is an example of the nested recursion described in [Appendix A](#when-lean-wont-accept-a-definition). It simplifies the two parts of an expression and then may simplify the result again, and that terminates only because simplifying never makes an expression bigger. That is a fact about `simplify` itself, which Lean can't use while `simplify` is being defined. So the work is done by a function `simp'` that returns the simplified expression together with a proof of that fact, as a value of a *subtype*:
+
+```lean
+def simp' (e : Expr) : {e' : Expr // NoBigger e' e} := …
+
+def simplify (e : Expr) : Expr := (simp' e).1
+```
+
+A value of the subtype `{x : α // P x}` is a pair of a value `x` and a proof of `P x`. It is built with `⟨x, proof⟩`, and `.1` takes out the value. `simplify` throws the proof away.
+
+The theorem that simplifying doesn't change the value of an expression is proved by `fun_induction simp' e`, which, like `induction ex using assoc.induct` in [Chapter 14](#other-forms-of-proof-assoc), follows the recursion of the function: there is one case for each equation of `simp'`, twelve in all, named `case1` to `case12` in the order of the equations. Two things need care here.
+
+- In each case, the names given after `| caseN` are bound in order: first the variables of that equation, then its local definitions (its `let`s), then the induction hypotheses. Giving the wrong number of names is easy, and then a name meant for a hypothesis may be given to a local definition. The InfoView shows which is which.
+- `simp` doesn't unfold local definitions such as `r := simp' e1` unless it is told to, with `simp +zetaDelta`.
+
+#### Parsing and printing: a round trip
+
+The third theorem says that parsing a printed expression gives the expression back. It is the longest proof in the project, and it shows the advice in [Finding a proof](#finding-a-proof) at work.
+
+**Test first.** Before the theorem was stated, it was tested with `#eval` on thousands of examples, and the testing found that it is false as it stands: `print (var 'A')` is `"A"`, but `parse` reads only lower-case letters as variables, and reads `"A"` as the number `0`. So the theorem has a hypothesis, `lowerVars e`, that all the variables in `e` are lower case:
+
+```lean
+theorem parse_print (e : Expr) (hv : lowerVars e) :
+    parse (print e).toList = some (e, [])
+```
+
+`print` produces a `String`, and `parse` works on a list of characters, so the theorem is about `(print e).toList`.
+
+**Generalise.** An induction on `e` needs to know how each part of the expression is parsed when it is followed by the rest of the text, so the theorem is generalised to an expression followed by any text `rest`. This brings a new hypothesis with it. If `num 1` is followed by the text `"2"`, the parser reads the number `12`, so the text that follows must not start with a digit. The general theorem, `parse_print_gen`, assumes `okNext rest`, which says just that.
+
+**Lemmas.** The induction needs about a dozen lemmas first, about digits, about numbers, and about `parse`. Several of them use facts from Lean's library about decimal digits, such as `Nat.toList_repr`, which says what the digits of a number are, and `Nat.toDigits_eq_ite`, which splits off its last digit. That lemma leads to an induction on the number in which the hypothesis is needed for `n / 10`, not just `n - 1`. This needs *strong* induction, `induction n using Nat.strongRecOn`, which gives a hypothesis for every smaller number.
+
+**Unfolding `parse`.** `parse` is defined using `parse'`, which, like `simp'`, returns a proof along with its result. `parse'` is defined by well-founded recursion, and `simp [parse']` doesn't unfold it one step, but `rw [parse'.eq_def]` does. The `match` in its definition then appears in the goal, and `split` gives one goal for each branch. Because the result of `parse' s` contains a proof about `s`, Lean sometimes can't rewrite `s` inside it, and the error message is "motive is not type correct". The way round it is to rewrite while the goal is still about `parse`, and only then unfold `parse` to `parse'`.
+
+**Logic.** The lemmas use the tactics for `∧`, `∃` and `↔` listed in [Appendix B](#tactics-in-the-lean-files): `obtain` to take apart facts, `refine` to split a goal into parts, and `rintro rfl` to replace a variable by its value. A fact of the form `A ↔ B` is used in one direction with `.mp`, from `A` to `B`, or `.mpr`, from `B` to `A`, as in `parse_eq_some.mp`. One example is `digit_not_letter`, which proves that a digit is not `'('`, not a letter, and not `'-'`. For particular characters `decide` could do this, by computing, but here the character `c` is a variable, so there is nothing to compute, and the proof has to use what is known about `c`.
+
+**Booleans and propositions.** `lowerVars` tests a variable with `'a' ≤ v && v ≤ 'z'`. Here `'a' ≤ v` is a proposition, but `&&` combines Booleans, so Lean converts each proposition to a Boolean with the function `decide`, and the hypothesis `lowerVars (var v)` appears in the InfoView as
+
+```text
+h : (decide ('a' ≤ v) && decide (v ≤ 'z')) = true
+```
+
+This is the boundary between `Prop` and `Bool` that [Propositions, Booleans and equality](#propositions-booleans-and-equality) describes, crossed the other way. `simp at h` turns it back into the proposition `'a' ≤ v ∧ v ≤ 'z'`.
+

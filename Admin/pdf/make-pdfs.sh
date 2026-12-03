@@ -1,12 +1,15 @@
 #!/bin/bash
-# Regenerate PDFs for Admin/*.md reports with a shared style.
-# Usage: Admin/pdf/make-pdfs.sh
+# Regenerate PDFs for Admin/*.md reports with a shared style, and the
+# Lean proof companion (Lean/haskell-proof-companion.md -> .pdf beside it).
+# Usage: Admin/pdf/make-pdfs.sh            (reports and companion)
+#        Admin/pdf/make-pdfs.sh companion  (companion only)
 set -euo pipefail
 
 cd "$(dirname "$0")/.."   # -> Admin/
 DATE="$(date '+%-d %B %Y')"
 PANDOC=/usr/local/bin/pandoc   # the .cabal/bin/pandoc on this machine is a stale i386 binary
 
+if [ "${1:-}" != "companion" ]; then
 for f in *.md; do
   [ "$f" = "README.md" ] && continue
   title="$(sed -n '1s/^# //p' "$f")"
@@ -28,3 +31,33 @@ for f in *.md; do
     -V linkcolor=NavyBlue \
     -o "$out"
 done
+fi
+
+# The Lean proof companion. Differences from the reports:
+# - DejaVu Sans Mono (from TeX Live, loaded by file name) for code, since
+#   Menlo lacks symbols the Lean code uses, such as ⊢ ⟨ ⟩ ✝;
+# - headings get GitHub-style ids, which the companion's internal links use;
+# - links to .lean files and the README are made absolute (GitHub), since
+#   relative links don't work in a PDF; images stay local (--resource-path);
+# - long code lines wrap (pdf/companion-header.tex).
+GH=https://github.com/simonjohnthompson/haskellcraft/blob/main/Lean
+f=../Lean/haskell-proof-companion.md
+out=../Lean/haskell-proof-companion.pdf
+title="$(sed -n '1s/^# //p' "$f")"
+echo "==> $f -> $out"
+tail -n +2 "$f" \
+  | sed -E "s#\]\(HaskellCraft/([A-Za-z0-9]+\.lean)\)#](${GH}/HaskellCraft/\1)#g; s#\]\(README\.md\)#](${GH}/README.md)#g" \
+  | "$PANDOC" \
+    --from=markdown+gfm_auto_identifiers-implicit_figures \
+    --pdf-engine=xelatex \
+    --resource-path=../Lean \
+    --include-in-header=pdf/companion-header.tex \
+    --toc --toc-depth=2 \
+    --metadata title="$title" \
+    --metadata date="$DATE" \
+    -V mainfont="Palatino" \
+    -V monofont="DejaVuSansMono.ttf" \
+    -V monofontoptions="Scale=0.85, BoldFont=DejaVuSansMono-Bold.ttf, ItalicFont=DejaVuSansMono-Oblique.ttf, BoldItalicFont=DejaVuSansMono-BoldOblique.ttf" \
+    -V fontsize=11pt \
+    -V geometry:margin=1in \
+    -o "$out"

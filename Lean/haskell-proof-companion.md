@@ -1287,7 +1287,13 @@ The web editor may run a newer version of Lean than the project does, so now and
 To work with the whole project:
 
 1. Install [VS Code](https://code.visualstudio.com) and its **Lean 4** extension. The extension's setup guide installs Lean itself, using `elan`, Lean's version manager: the counterpart of `ghcup` for Haskell.
-2. Clone the book's repository, `git clone https://github.com/simonjohnthompson/haskellcraft.git`, and open its `Lean` folder in VS Code (the folder itself, not the whole repository).
+2. Clone the book's repository,
+
+   ```sh
+   git clone https://github.com/simonjohnthompson/haskellcraft.git
+   ```
+
+   and open its `Lean` folder in VS Code (the folder itself, not the whole repository).
 3. In a terminal in that folder, run `lake build` once. `lake` is Lean's build tool, the counterpart of `cabal`. The first time, it fetches the version of Lean that the project uses, and then it checks every file in the project, which can take a few minutes.
 
 Then open any of the files in `HaskellCraft` and click inside a proof. The InfoView opens beside the file, showing the goals at the cursor, as in [A first example](#a-first-example).
@@ -1759,7 +1765,7 @@ This appendix lists the tactics used in this companion and in the Lean files, wi
 ### Tactics in the companion
 
 | Tactic | What it does | First explained |
-|---|---|---|
+|-------------|------------------------|-------------|
 | `by` | Starts a proof written as a sequence of tactics | [A first example](#a-first-example) |
 | `induction x with` | Structural induction on `x`: one case for each constructor, with an induction hypothesis for each recursive argument | [A first example](#a-first-example) |
 | `induction x generalizing y with` | Induction in which the hypothesis holds for every `y`, not just one | [Generalizing the proof goal](#generalizing-the-proof-goal) |
@@ -1796,7 +1802,7 @@ This appendix lists the tactics used in this companion and in the Lean files, wi
 These appear in the Lean files, but not in the main body of the companion. Most are for the logic of `∧`, `∨`, `∃` and `↔`, which [`Logic.lean`](HaskellCraft/Logic.lean) introduces with examples.
 
 | Tactic | What it does | Used in |
-|---|---|---|
+|-------------|------------------------|-------------|
 | `apply f` | Works backwards: to prove `q` using `f : p → q`, it is enough to prove `p` | `Logic.lean`, `Streams.lean` |
 | `constructor` | Splits a goal `A ∧ B`, or `A ↔ B`, into two goals | `Logic.lean`, `AdditionalChapter9.lean` |
 | `left`, `right` | Proves `A ∨ B` by proving `A`, or by proving `B` | `Expr.lean` |
@@ -1816,7 +1822,7 @@ These appear in the Lean files, but not in the main body of the companion. Most 
 ### Commands and keywords
 
 | Command | What it does | First explained |
-|---|---|---|
+|-------------|------------------------|-------------|
 | `def`, `theorem` | Define a function or value, and state and prove a theorem | [A first example](#a-first-example) |
 | `example` | States and proves a result without naming it | [A result that fails](#reverse-and--a-result-that-fails) |
 | `inductive`, `open`, `namespace` | Define a type, use short names, group definitions | [Appendix A: Types](#types) |

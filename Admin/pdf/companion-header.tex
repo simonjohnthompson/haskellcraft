@@ -1,0 +1,7 @@
+% Style for the Lean proof companion PDF: the shared report style, with
+% its own running head, and code that wraps instead of running off the page.
+\input{pdf/header.tex}
+\fancyhead[L]{\footnotesize\textsc{haskellcraft --- proof companion in lean}}
+\usepackage{fvextra}
+\DefineVerbatimEnvironment{Highlighting}{Verbatim}{breaklines,breakanywhere,commandchars=\\\{\}}
+\RecustomVerbatimEnvironment{verbatim}{Verbatim}{breaklines,breakanywhere}

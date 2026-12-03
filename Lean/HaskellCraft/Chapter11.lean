@@ -92,9 +92,7 @@ theorem map_comp (f : β → γ) (g : α → β) (xs : List α) :
     myMap (f ∘' g) xs = (myMap f ∘' myMap g) xs := by
   induction xs with
   | nil => simp [myMap, comp]
-  | cons x xs hyp =>
-      simp only [comp] at hyp
-      simp [myMap, comp, hyp]
+  | cons x xs hyp => simp [myMap, comp, hyp]
 
 /-- The functional equation `map (f . g) = map f . map g`, which the book
 defers to Chapter 17; here it is (map.3) plus extensionality. -/
@@ -112,7 +110,8 @@ The induction step splits into the two cases the book considers, on
 whether `p (f x)` is `true` or `false`: `cases h : p (f x)` does the
 split and records which case we're in as `h`. -/
 theorem filter_map (p : β → Bool) (f : α → β) (xs : List α) :
-    (myFilter p ∘' myMap f) xs = (myMap f ∘' myFilter (p ∘' f)) xs := by
+    (myFilter p ∘' myMap f) xs =
+      (myMap f ∘' myFilter (p ∘' f)) xs := by
   induction xs with
   | nil => simp [myMap, myFilter, comp]
   | cons x xs hyp =>

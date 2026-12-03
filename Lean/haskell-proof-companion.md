@@ -1562,7 +1562,61 @@ where
   sq (x : Int) : Int := x * x
 ```
 
-**Totality.** Every function must be defined on all its inputs and must terminate. Lean checks this when it accepts a definition: see [Why Lean works this way](#why-lean-works-this-way), and for definitions that are not structurally recursive, `termination_by` in the [Chapter 14 section](#other-forms-of-proof-assoc).
+**Totality.** Every function must be defined on all its inputs and must terminate, and Lean checks this when it accepts a definition. What to do when it doesn't is the subject of [When Lean won't accept a definition](#when-lean-wont-accept-a-definition).
+
+### When Lean won't accept a definition
+
+Haskell accepts any definition that is correctly typed. Lean also insists that every function is total: defined on every input, and terminating on every input. The reason is explained in [Why Lean works this way](#why-lean-works-this-way). So a definition that translates line for line from Haskell may still be rejected. There are two ways this can happen.
+
+**Missing cases.** If a definition by pattern matching leaves out a case, Lean reports the missing patterns, as in `Missing cases: []`. Sometimes the case was forgotten, and it is enough to add it. Sometimes the Haskell function really is partial, as `head` is, giving an error on `[]`. Then the Lean version has to say what happens in that case: it can return an `Option`, with `none` for the missing case, or the function can take a default value as an extra argument.
+
+**Termination.** Lean has to be able to see that every recursion stops. Definitions fall into three groups, according to the arguments of their recursive calls.
+
+1. **Structural recursion.** Each recursive call is on a part of the input, given a name by a pattern: `xs` in `x :: xs`, `n` in `n + 1`, or the subtrees in `node x t1 t2`. This is a check on the text of the program, and Lean makes it without being told anything more. Most of the functions in Chapters 9 to 14 are like this.
+2. **Recursion with a measure.** The argument of a recursive call is not a part of the input, but it is built from parts of it, either with constructors or with functions that are already defined. Then we have to give a *measure*, a number that goes down at each recursive call, using `termination_by`, and sometimes a proof that it does go down, using `decreasing_by`. `assoc` in [Chapter 14](#other-forms-of-proof-assoc) is an example, and so is `fact` with the test `n ≤ 0`, in [Why Lean works this way](#every-function-must-be-total).
+3. **Nested recursion.** The argument of a recursive call depends on the *result* of an earlier recursive call. Showing that it is smaller then needs a fact about the function being defined, and Lean can't use that while the function is still being defined.
+
+Quicksort is a good example of the second group. The book defines it like this:
+
+```haskell
+qSort []     = []
+qSort (x:xs) = qSort [z|z<-xs,z<=x] ++ [x] ++ qSort [z|z<-xs,z>x]
+```
+
+The recursive calls are on lists that are not parts of `x:xs`, but are got from `xs` by filtering, so Lean can't see that they are shorter. We take the length of the list as the measure, and prove the one fact needed about filtering: it never makes a list longer. Using the project's own `myFilter`, from Chapter 11, the lemma is
+
+```lean
+theorem length_filter (p : α → Bool) (xs : List α) :
+    (myFilter p xs).length ≤ xs.length := by
+  induction xs with
+  | nil => simp [myFilter]
+  | cons x xs hyp =>
+      simp only [myFilter]
+      split <;> simp <;> omega
+```
+
+and the definition of quicksort is
+
+```lean
+def qSort : List Int → List Int
+  | []      => []
+  | x :: xs =>
+      qSort (myFilter (· ≤ x) xs) ++ [x] ++ qSort (myFilter (· > x) xs)
+termination_by xs => xs.length
+decreasing_by all_goals simp [Nat.lt_succ_iff, length_filter]
+```
+
+`termination_by xs => xs.length` gives the measure. Lean is then left with one goal for each recursive call, saying that the argument is shorter than `x :: xs`. The first is
+
+```text
+⊢ (myFilter (fun x_1 => decide (x_1 ≤ x)) xs).length < xs.length + 1
+```
+
+and `decreasing_by` proves both, using `length_filter` and the fact `Nat.lt_succ_iff`, that `a < b + 1` is the same as `a ≤ b`. Now `#eval qSort [3, 1, 4, 1, 5, 9, 2, 6]` gives `[1, 1, 2, 3, 4, 5, 6, 9]`. (Lean's own `List.filter` works too, but Lean changes calls to it internally when it checks termination, which makes the goals harder to read.) The lemma is about `myFilter`, which was defined earlier, so it can be proved first and then used. That is what makes this the second group and not the third.
+
+The third group is rarer, and harder. The classic example is McCarthy's 91 function, `f n = if n > 100 then n - 10 else f (f (n + 11))`, where the outer call's argument is the result of the inner call. In [`Expr.lean`](HaskellCraft/Expr.lean), both the simplifier and the parser are like this: for example, the parser calls itself on the text left over from an earlier call, which is shorter only because of what that earlier call did. The fact needed, that parsing never leaves more text than it was given, is built into the definition itself. The function returns its result together with a proof of the fact, using a *subtype*: a value of `{x : α // P x}` is a value `x` of type `α` together with a proof of `P x`.
+
+There are other ways round a definition that Lean won't accept. One is *fuel*: an extra `Nat` argument that goes down by one at each call, which makes the recursion structural; the price is that every theorem about the function needs a proof that there was enough fuel. Another is a different algorithm whose recursion is simpler. The last resort is `partial def`, which Lean accepts without a termination proof, but then nothing can be proved about the function.
 
 ### Types
 

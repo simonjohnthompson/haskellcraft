@@ -79,3 +79,6 @@ Code/Craft3e/svgOut.xml
 ## Cloudflare Worker (AI exercise feedback) build/auth state:
 Worker/node_modules/
 .wrangler/
+
+## Lecture transcripts (kept locally, not in the repo):
+*.vtt

@@ -1,6 +1,54 @@
 # Developing the Lean proof companion
 
-A high-level plan for taking `Lean/haskell-proof-companion.md` forward. It draws on three sources: the recording of the two-part lecture (`~/Downloads/Meeting in _General_ .vtt`); the two decks as revised after delivery, especially Lecture 2 ("Mechanical proof for Haskell programs"); and the companion as it stands, including its NOTES section.
+A high-level plan for taking `Lean/haskell-proof-companion.md` forward, followed (in the next section) by a record of how it was carried out. It draws on three sources: the recording of the two-part lecture (`~/Downloads/Meeting in _General_ .vtt`); the two decks as revised after delivery, especially Lecture 2 ("Mechanical proof for Haskell programs"); and the companion as it stands, including its NOTES section.
+
+## Status, 3 December 2026
+
+The plan below has been carried out, between 1 and 3 December 2026, with some changes to the shape of the document. The companion now has a complete main body and three appendices; its NOTES section is gone, and a PDF is built with the Admin reports. Sections 1 to 5 are kept as written, as the record of the plan; this section says what became of it.
+
+### The document as it now stands
+
+| Part | Content | Relation to the plan |
+|-----------|--------------------------|-------------|
+| Introduction, *A first example*, *Developing proofs step by step* | As before, with the overview written and small slips fixed | Plan items 1–4. The opening sections were kept in their own style, not rewritten |
+| Chapters 9, 11, 14 | Each proof as the book gives it, then in Lean, then what is new; failures shown as Lean's actual "unsolved goals" and error output | Items 5–7, as planned |
+| *Why Lean works this way* | Curry–Howard (petrol, `mp`, `and_swap` as term and tactics, `#print`, the table) and totality (`loop : False`, `fact (-2)` fixed with `n ≤ 0` and `termination_by`, `partial def`) | Item 8. Revised against the lecture transcript |
+| *Laziness and proof: Chapter 17* | Finite and partial lists in detail (`PList`, `psum` with `Option`, `sum_doubleAll`, `reverse_append_fails`, `map_comp`); infinite lists as an overview of approaches (streams, Mathlib's lazy sequences, domain theory with HOLCF, hs-to-coq), drawing on `LEAN-FORMALIZATION-OPTIONS-REPORT.md` | Item 9. Infinite lists deliberately summarised, not worked through |
+| *Working with an AI assistant* | How the files were made; what Lean checks and what it doesn't, with a checklist; learning with an assistant | Item 10. The Riemann hypothesis example was checked against sources before inclusion (see below) |
+| *Getting started with Lean* | Browser, local install, the project, experimenting, typing symbols, versions, restarting the editor | Item 11, with the "Using Lean in practice" notes (planned Appendix F) merged in |
+| *Writing proofs in Lean* | Goals and hypotheses, reading the InfoView, finding a proof, automation, the recipe-vs-chain tension with a `calc` proof, propositions and Booleans | **New.** Built from the notes planned for Appendices C, E and G, which belonged in the main body |
+| Appendix A: *From Haskell to Lean* | Syntax table, definitions, termination ("When Lean won't accept a definition", with quicksort), types, operators, numbers and strings, evaluation order, typing symbols | Planned A, with B (termination) absorbed |
+| Appendix B: *Tactics and commands* | Three tables, each tactic linked to where it is first explained | Planned D, relettered |
+| Appendix C: *Further examples* | The Additional files, and `Expr.lean` (compiler correctness, simplification, the parse/print round trip) | Planned H, relettered |
+
+### Changes to the Lean project
+
+- `sum_doubleAll_book` in `Chapter9.lean`: the first proof written as `calc` chains, in the book's style, as suggested in `LEAN-PROOF-VISUALIZATION-REPORT.md`.
+- Long lines broken in `Chapter14.lean`, and an unnecessary step removed from `map_comp` in `Chapter11.lean`.
+- The project moved from Lean 4.35.0 to 4.36.0, after checking that it builds and that all the Lean output quoted in the companion is unchanged.
+
+### Practices adopted along the way
+
+- Every Lean example in the companion is compiled, and every goal, error message and `#eval` result quoted is Lean's own output, not reconstructed.
+- Short inline code (up to 20 characters) uses non-breaking spaces, so expressions don't break across lines.
+- Claims about events after the assistant's training data were checked against sources: the Riemann hypothesis proof (Alpöge with Claude, released 20 November 2026, verified by the Lean FRO and the Mathlib Initiative on 21 November). As the story is recent, the paragraph should be rechecked before the companion is published.
+
+### Section 4 items
+
+- Line 54 (`mySum x`), line 59 (`my Sum`) and the "Appendix LINK" placeholder: fixed; the link now points to Appendix A.
+- `Lean/lean-step-by-step.md`: no longer in the repository.
+- Screenshots of the failing `rev_rev`, the `assoc` termination error and the editor's ticks: **not added**. The companion quotes these as text instead, copied from Lean, which can be searched and copied and stays in step with the Lean version. Screenshots remain only for the InfoView walk-through of the first example.
+- QuickCheck: *Finding a proof* says that the book uses QuickCheck before proving, and shows `#eval` testing, but doesn't link to the book's Chapter 9 treatment. **Still open**, and small.
+
+### Building the PDF
+
+`Admin/pdf/make-pdfs.sh companion` builds `Lean/haskell-proof-companion.pdf` (54 pages). It uses DejaVu Sans Mono for code, since Menlo lacks symbols the Lean code uses, gives headings GitHub-style ids so the internal links work, and points links to the Lean files at GitHub. The style is in `Admin/pdf/companion-header.tex`.
+
+### Still to do
+
+- Link *Finding a proof* to the book's Chapter 9 section on testing.
+- Recheck the Riemann hypothesis paragraph before publication.
+- When the Lean version is next raised, rebuild and compare the quoted output, as was done for 4.36.0.
 
 ## 1. What the delivery showed
 

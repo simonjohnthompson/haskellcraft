@@ -3,14 +3,17 @@
 # Lean proof companion (Lean/haskell-proof-companion.md -> .pdf beside it).
 # Usage: Admin/pdf/make-pdfs.sh            (reports and companion)
 #        Admin/pdf/make-pdfs.sh companion  (companion only)
+#        Admin/pdf/make-pdfs.sh NAME-REPORT.md  (that report only)
 set -euo pipefail
 
 cd "$(dirname "$0")/.."   # -> Admin/
 DATE="$(date '+%-d %B %Y')"
 PANDOC=/usr/local/bin/pandoc   # the .cabal/bin/pandoc on this machine is a stale i386 binary
 
+files=(*.md)
+case "${1:-}" in *.md) files=("$1") ;; esac
 if [ "${1:-}" != "companion" ]; then
-for f in *.md; do
+for f in "${files[@]}"; do
   [ "$f" = "README.md" ] && continue
   title="$(sed -n '1s/^# //p' "$f")"
   out="pdf/${f%.md}.pdf"
@@ -32,6 +35,8 @@ for f in *.md; do
     -o "$out"
 done
 fi
+
+case "${1:-}" in *.md) exit 0 ;; esac
 
 # The Lean proof companion. Differences from the reports:
 # - DejaVu Sans Mono (from TeX Live, loaded by file name) for code, since

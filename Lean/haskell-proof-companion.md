@@ -889,7 +889,7 @@ In Lean this is meant literally. A proposition is a type, and a proof of it is a
 theorem mp (p q : Prop) (hpq : p → q) (hp : p) : q := hpq hp
 ```
 
-`Prop` is the type of propositions. Given a proof `hpq` of `p → q` and a proof `hp` of `p`, the proof of `q` is `hpq hp`: the function `hpq` applied to `hp`.
+`Prop` is the type of propositions. Given a proof `hpq` of `p → q` and a proof `hp` of `p`, the proof of `q` is `hpq hp`: the function `hpq` applied to `hp`. The name `mp` is short for *modus ponens*, the traditional name for this rule of logic: from `A ⇒ B` and `A`, conclude `B`. Under Curry–Howard, modus ponens is function application.
 
 A proof of a conjunction `p ∧ q` is a pair of proofs, one of `p` and one of `q`. Here is a proof that `∧` is commutative, written directly as a program:
 

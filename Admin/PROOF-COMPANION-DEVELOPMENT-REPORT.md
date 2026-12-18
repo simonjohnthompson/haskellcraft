@@ -38,7 +38,7 @@ The plan below has been carried out, between 1 and 3 December 2026, with some ch
 - Line 54 (`mySum x`), line 59 (`my Sum`) and the "Appendix LINK" placeholder: fixed; the link now points to Appendix A.
 - `Lean/lean-step-by-step.md`: no longer in the repository.
 - Screenshots of the failing `rev_rev`, the `assoc` termination error and the editor's ticks: **not added**. The companion quotes these as text instead, copied from Lean, which can be searched and copied and stays in step with the Lean version. Screenshots remain only for the InfoView walk-through of the first example.
-- QuickCheck: *Finding a proof* says that the book uses QuickCheck before proving, and shows `#eval` testing, but doesn't link to the book's Chapter 9 treatment. **Still open**, and small.
+- QuickCheck: *Finding a proof* says that the book uses QuickCheck before proving, and shows `#eval` testing, but doesn't link to the book's Chapter 9 treatment. **Done** (18 December 2026): it now links to *Testing and proof* in Chapter 9.
 
 ### Building the PDF
 
@@ -46,7 +46,6 @@ The plan below has been carried out, between 1 and 3 December 2026, with some ch
 
 ### Still to do
 
-- Link *Finding a proof* to the book's Chapter 9 section on testing.
 - Recheck the Riemann hypothesis paragraph before publication.
 - When the Lean version is next raised, rebuild and compare the quoted output, as was done for 4.36.0.
 

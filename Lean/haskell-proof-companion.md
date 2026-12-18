@@ -1415,7 +1415,7 @@ This is often the most useful message Lean gives. It shows exactly what is still
 
 The advice the book gives about finding proofs applies just as well in Lean.
 
-- **Test before proving.** The book uses QuickCheck to check a property before trying to prove it, since there is no point trying to prove something false. In Lean, `#eval` can test a property on as many examples as you care to write:
+- **Test before proving.** The book uses QuickCheck to check a property before trying to prove it (see [Testing and proof](https://simonjohnthompson.github.io/haskellcraft/9.html#testing-and-proof) in Chapter 9), since there is no point trying to prove something false. In Lean, `#eval` can test a property on as many examples as you care to write:
 
   ```lean
   #eval [[], [1], [1, 2, 3], [-4, 5, 0]].all

@@ -12,4 +12,4 @@ In common with the times, the revision itself was assisted by LLM: specifically 
 
 > Simon Thompson. *Haskell: The Craft of Functional Programming*, fourth edition, 2026. <https://doi.org/10.5281/zenodo.25380993>
 
-The DOI above always resolves to the latest version of the book. To cite this exact version, use <https://doi.org/10.5281/zenodo.25380994>. GitHub's "Cite this repository" button gives the same citation in other formats.
+The DOI above always resolves to the latest version of the book. To cite the fourth edition exactly, use <https://doi.org/10.5281/zenodo.25381637>; the earlier online revision of the third edition is <https://doi.org/10.5281/zenodo.25380994>. GitHub's "Cite this repository" button gives the same citation in other formats.

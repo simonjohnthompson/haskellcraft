@@ -198,10 +198,9 @@
     margin-top: 0.6em;
 }
 
-/* The Lean proof companion's pages are nested under its first page in
-   the sidebar; mdBook numbers them (30.1, 30.2, ...), but the companion's
-   own headings are unnumbered, so hide those numbers. Only the companion
-   has nested sidebar entries. */
-.chapter ol.section a[href*="lean/"] > strong[aria-hidden="true"] {
+/* Hide mdBook's own sidebar numbering (9., 23., 30.1, ...): the chapter
+   and appendix titles already carry their numbers ("Chapter 9: ...",
+   "Appendix A: ..."), and the Lean companion's pages are unnumbered. */
+.chapter a > strong[aria-hidden="true"] {
     display: none;
 }

@@ -1,0 +1,27 @@
+% Cover for the EPUB edition. Build: xelatex cover.tex (twice), then
+%   sips -s format png -z 2560 1600 cover.pdf --out cover.png
+% (5in x 8in = Kindle's recommended 1600 x 2560 pixels, at 320 dpi).
+\documentclass{article}
+\usepackage[paperwidth=5in,paperheight=8in,margin=0pt]{geometry}
+\usepackage{fontspec,tikz,xcolor}
+\setmainfont{Palatino}
+\definecolor{bg}{HTML}{1F2A44}
+\definecolor{lam}{HTML}{2C3A5C}
+\definecolor{accent}{HTML}{E8B04B}
+\pagestyle{empty}
+\begin{document}
+\noindent\begin{tikzpicture}[remember picture,overlay]
+  \fill[bg] (current page.south west) rectangle (current page.north east);
+  \node[lam, font=\fontsize{560}{560}\selectfont, anchor=center]
+    at ([xshift=0.55in,yshift=-0.55in]current page.center) {λ};
+  \node[white, anchor=north west, align=left, font=\fontsize{50}{54}\selectfont]
+    at ([xshift=0.45in,yshift=-1.0in]current page.north west) {Haskell};
+  \fill[accent] ([xshift=0.47in,yshift=-1.95in]current page.north west) rectangle ++(1.2in,0.05in);
+  \node[white, anchor=north west, align=left, font=\fontsize{25}{30}\selectfont]
+    at ([xshift=0.45in,yshift=-2.15in]current page.north west) {The Craft of\\Functional Programming};
+  \node[accent, anchor=north west, align=left, font=\fontsize{14}{18}\selectfont\itshape]
+    at ([xshift=0.47in,yshift=-3.35in]current page.north west) {Third edition, online revision};
+  \node[white, anchor=south west, font=\fontsize{22}{26}\selectfont]
+    at ([xshift=0.45in,yshift=0.6in]current page.south west) {Simon Thompson};
+\end{tikzpicture}
+\end{document}

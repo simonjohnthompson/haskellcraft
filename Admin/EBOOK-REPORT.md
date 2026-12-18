@@ -4,6 +4,19 @@
 
 **Short answer: yes, and fairly easily.** The format to make is **EPUB 3**. It is the one format that every major ebook platform takes, including Amazon's Kindle, and it can be built from the Markdown that `tex2md.py` already makes for the website. A test conversion built a complete EPUB of the book in about four seconds. All 7,978 internal links worked except one, which is a broken link already in the book (see section 4). The remaining work is mostly polish: a cover, a licence page, styling for code on small screens, checking with `epubcheck`, and trying it on a few readers. That is about a day's work. The Lean companion converts even more easily.
 
+## Outcome, 18 December 2026
+
+Route A was carried out the same day, and the EPUB is published at <https://simonjohnthompson.github.io/haskellcraft/haskellcraft.epub>, linked from the Preface and the README.
+
+- `Website/convert/md2epub.py` builds it from the website's Markdown. The cover is `Website/epub/cover.png`, made from `Website/epub/cover.tex` (instructions at the top of that file), and the stylesheet is `Website/epub/epub.css` (pandoc's default with additions for code, figures, exercises and boxes).
+- The website deploy (`.github/workflows/deploy-book.yml`) installs pandoc 3.11 and builds the EPUB beside the site, so it is never committed and always matches the website.
+- `epubcheck` 5.4.0 reports no errors or warnings, and all 7,977 internal links resolve. Making it pass needed two more fixes: code-listing captions, which come from `tex2md.py` as a bare `<figcaption>` outside any figure, became caption paragraphs; and an image whose id was repeated by an anchor lost the duplicate anchor.
+- Long code lines wrap. That is unavoidable on small screens, and was accepted.
+- The broken Chapter 19 link to the Haskell wiki is fixed.
+- To check locally: `python3 Website/convert/md2epub.py /tmp/book.epub && epubcheck /tmp/book.epub`.
+
+Not done: an EPUB of the Lean companion, and any store listing.
+
 ## 1. What "ebook" means here
 
 There are two kinds of ebook.

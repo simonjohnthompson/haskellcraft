@@ -33,6 +33,17 @@ jobs:
         working-directory: Website
         run: mdbook build
 
+      # The EPUB is built from the same Markdown as the site, and served
+      # beside it at .../haskellcraft/haskellcraft.epub. pandoc is pinned to
+      # the version used locally (see Website/convert/md2epub.py).
+      - name: Install pandoc
+        run: |
+          wget -q https://github.com/jgm/pandoc/releases/download/3.11/pandoc-3.11-1-amd64.deb
+          sudo dpkg -i pandoc-3.11-1-amd64.deb
+
+      - name: Build EPUB
+        run: python3 Website/convert/md2epub.py Website/book/haskellcraft.epub
+
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v3
         with:

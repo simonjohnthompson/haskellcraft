@@ -197,3 +197,11 @@
 .content .cf-turnstile {
     margin-top: 0.6em;
 }
+
+/* The Lean proof companion's pages are nested under its first page in
+   the sidebar; mdBook numbers them (30.1, 30.2, ...), but the companion's
+   own headings are unnumbered, so hide those numbers. Only the companion
+   has nested sidebar entries. */
+.chapter ol.section a[href*="lean/"] > strong[aria-hidden="true"] {
+    display: none;
+}

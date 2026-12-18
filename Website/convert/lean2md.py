@@ -50,7 +50,7 @@ PAGES = {
 
 INDEX_NOTE = (
     "> This companion to *Haskell: the Craft of Functional Programming* is also "
-    "available [as a PDF](haskell-proof-companion.pdf). The Lean files it uses "
+    "available [as a PDF](haskell-proof-companion.pdf) and [as an EPUB](haskell-proof-companion.epub). The Lean files it uses "
     f"are in the [`Lean` folder]({GH}/tree/main/Lean) of the book's repository.\n"
 )
 

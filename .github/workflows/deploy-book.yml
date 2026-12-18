@@ -41,8 +41,10 @@ jobs:
           wget -q https://github.com/jgm/pandoc/releases/download/3.11/pandoc-3.11-1-amd64.deb
           sudo dpkg -i pandoc-3.11-1-amd64.deb
 
-      - name: Build EPUB
-        run: python3 Website/convert/md2epub.py Website/book/haskellcraft.epub
+      - name: Build EPUBs (the book, and the Lean companion on its own)
+        run: |
+          python3 Website/convert/md2epub.py Website/book/haskellcraft.epub
+          python3 Website/convert/lean2epub.py Website/book/lean/haskell-proof-companion.epub
 
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v3

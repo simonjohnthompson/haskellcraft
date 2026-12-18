@@ -1,6 +1,6 @@
 # Mechanical proof for Haskell programs: a companion in Lean
 
-> This companion to *Haskell: the Craft of Functional Programming* is also available [as a PDF](haskell-proof-companion.pdf). The Lean files it uses are in the [`Lean` folder](https://github.com/simonjohnthompson/haskellcraft/tree/main/Lean) of the book's repository.
+> This companion to *Haskell: the Craft of Functional Programming* is also available [as a PDF](haskell-proof-companion.pdf) and [as an EPUB](haskell-proof-companion.epub). The Lean files it uses are in the [`Lean` folder](https://github.com/simonjohnthompson/haskellcraft/tree/main/Lean) of the book's repository.
 
 It is no accident that definitions of functions in Haskell look like equations. Function definitions in Haskell can be read as statements in logic, and properties of functions follow logically from these definitions. _Haskell: the Craft of Functional Programming_ takes an informal, but mathematical, approach to showing this in Chapter 9 (functions over lists), Chapter 11 (higher-order functions), Chapter 14 (algebraic data types) and Chapter 17 (lazy programs). 
 

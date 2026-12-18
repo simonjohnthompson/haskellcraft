@@ -130,7 +130,9 @@ def lean_page(f, t):
     t = "".join(out)
     t = re.sub(r"\]\((?!\.\./|[a-z]+:|#)([\w-]+\.md)", r"](lean-\1", t)
     t = t.replace("](../", "](").replace("](images/", "](lean-images/")
-    return t.replace("](haskell-proof-companion.pdf)", f"]({SITE}lean/haskell-proof-companion.pdf)")
+    for ext in ("pdf", "epub"):
+        t = t.replace(f"](haskell-proof-companion.{ext})", f"]({SITE}lean/haskell-proof-companion.{ext})")
+    return t
 
 
 def flat(f):

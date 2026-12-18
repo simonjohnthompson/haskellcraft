@@ -31,7 +31,7 @@ The plan below has been carried out, between 1 and 3 December 2026, with some ch
 
 - Every Lean example in the companion is compiled, and every goal, error message and `#eval` result quoted is Lean's own output, not reconstructed.
 - Short inline code (up to 20 characters) uses non-breaking spaces, so expressions don't break across lines.
-- Claims about events after the assistant's training data were checked against sources: the Riemann hypothesis proof (Alpöge with Claude, released 20 November 2026, verified by the Lean FRO and the Mathlib Initiative on 21 November). As the story is recent, the paragraph should be rechecked before the companion is published.
+- Claims about events after the assistant's training data were checked against sources: the Riemann hypothesis proof (Alpöge with Claude, released 20 November 2026, verified by the Lean FRO and the Mathlib Initiative on 21 November). Rechecked on 18 December 2026: the facts still hold, but the closing sentence, which said there was no human-readable account, was out of date after Rubinstein's outline (27 November) and Banks's expository arXiv paper (5 December). It now says such accounts are appearing while mathematicians work through the proof. Recheck again just before publication if much time has passed.
 
 ### Section 4 items
 
@@ -46,7 +46,7 @@ The plan below has been carried out, between 1 and 3 December 2026, with some ch
 
 ### Still to do
 
-- Recheck the Riemann hypothesis paragraph before publication.
+- Recheck the Riemann hypothesis paragraph just before publication if much time has passed since 18 December 2026.
 - When the Lean version is next raised, rebuild and compare the quoted output, as was done for 4.36.0.
 
 ## 1. What the delivery showed

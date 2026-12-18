@@ -11,10 +11,9 @@
 \label{preface}
 
 
-\beware{Online edition}{
-This is a substantially revised version of the third edition (2011) 
-of \emph{Haskell: the Craft of Functional Programming} bringing the book up to date with changes 
-in Haskell and its infrastructure: implementations, editor support, discussion channels etc. More 
+\beware{Fourth edition}{
+This fourth edition of \emph{Haskell: the Craft of Functional Programming} is a substantially revised version of the third edition (2011), bringing the book up to date with changes 
+in Haskell and its infrastructure: implementations, editor support, discussion channels etc. It adds a new part at the end of the book, \href{https://simonjohnthompson.github.io/haskellcraft/lean/}{\emph{Mechanical proof for Haskell programs: a companion in Lean}}, which shows how the book's proofs can be checked by machine. More 
 substantially it is now available online, and is freely available under a Creative Commons licence. In this  edition, feedback on exercise attempts and solutions is provided by an LLM-powered service.
 
 \medskip\noindent
@@ -24,7 +23,10 @@ In common with the times, the revision itself was assisted by LLM: specifically 
 The book is also available as a \href{https://github.com/simonjohnthompson/haskellcraft/blob/main/Book/root.pdf}{PDF}, as part of the \href{https://github.com/simonjohnthompson/haskellcraft/}{github repository for the text}, and as an \href{https://simonjohnthompson.github.io/haskellcraft/haskellcraft.epub}{EPUB ebook} for e-readers and reading apps. 
 
 \medskip\noindent
-To cite this edition: Simon Thompson, \emph{Haskell: The Craft of Functional Programming}, third edition, online revision, 2026, \href{https://doi.org/10.5281/zenodo.25380993}{doi:10.5281/zenodo.25380993}.
+To cite this edition: Simon Thompson, \emph{Haskell: The Craft of Functional Programming}, fourth edition, 2026, \href{https://doi.org/10.5281/zenodo.25380993}{doi:10.5281/zenodo.25380993}.
+
+\medskip\noindent
+This book was previously published by Pearson Education Limited.
 
 \medskip\noindent
 The book is supported by a YouTube video lecture course: \href{https://www.youtube.com/playlist?list=PLqu19-ygE4ocMda7XgriK0BHL8vmlyKPU}{Introduction to Functional Programming}.
@@ -323,15 +325,17 @@ with functional and OO programming, and the second gives a glossary of
 commonly used terms in functional programming. The others include a summary
 of Haskell operators and GHCi errors, together with details of the various implementations of Haskell. The final appendix contains suggestions for larger-scale Haskell projects. 
 
+The book ends with a part on mechanised proof, \emph{Mechanical proof for Haskell programs: a companion in Lean}. It takes the proofs of Chapters \ref{reasoningProgs}, \ref{gen2}, \ref{algTypes} and \ref{lazy} into the Lean proof assistant, where they are checked by machine, and explains enough about Lean for readers to write proofs of their own.
+
 The Haskell code for all the examples in the book, as well as other
 background materials, can be downloaded from the book's \href{https://github.com/simonjohnthompson/haskellcraft}{GitHub repository}.
 
 
-\section*{What is new in this online edition?}
+\section*{What is new in the fourth edition?}
 
-This is a revision of the 2011 third edition, not a fourth edition in
-its own right: the core text, examples and case studies are unchanged
-in substance. What has changed:
+The fourth edition revises the 2011 third edition. The core text,
+examples and case studies are unchanged in substance; what is new is
+this:
 \begin{itemize}
 \item
 The book is now freely available online under a Creative Commons
@@ -368,11 +372,11 @@ package that no longer exists, and several figures -- including the
 class-hierarchy diagram in Chapter \ref{classes} -- have been
 replaced with freely-licensed originals.
 \item
-A companion to the book,
+A new part at the end of the book,
 \href{https://simonjohnthompson.github.io/haskellcraft/lean/}{\emph{Mechanical proof for Haskell programs: a companion in Lean}},
 shows how the proofs in Chapters \ref{reasoningProgs}, \ref{gen2}, \ref{algTypes}
 and \ref{lazy} can be checked by machine, using the Lean proof assistant.
-It is part of the web edition of the book, and is also available as a
+It is also available on its own, online and as a
 \href{https://simonjohnthompson.github.io/haskellcraft/lean/haskell-proof-companion.pdf}{PDF}.
 \end{itemize}
 As noted above, this revision was itself carried out with the
@@ -380,7 +384,7 @@ assistance of an LLM (Claude Code, using Claude Sonnet 5) --- itself
 a small illustration of how much the wider software landscape has
 changed since 2011.
 
-\section*{What has changed from the second edition?}
+\section*{What changed from the second edition to the third?}
 
 The third edition has seen changes throughout. Material, particularly by way of new examples, has been added to every chapter, and the order of presentation has changed in response to feedback on the previous edition. In detail the changes are these:
 \begin{itemize}

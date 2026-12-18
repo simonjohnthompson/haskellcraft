@@ -2228,6 +2228,8 @@ def build_license_page(out_dir: Path):
         "International License](https://creativecommons.org/licenses/by-nc-sa/4.0/) "
         "(CC BY-NC-SA 4.0).",
         "",
+        "This book was previously published by Pearson Education Limited.",
+        "",
         "Under this license you are free to:",
         "",
         "-   **Share** -- copy and redistribute the material in any medium "

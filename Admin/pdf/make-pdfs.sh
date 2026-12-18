@@ -70,3 +70,5 @@ tail -n +2 "$f" \
 # Keep the website's copy (Website/chapters/lean/, served at .../haskellcraft/lean/)
 # in step with the companion and its PDF; then `cd Website && mdbook build`.
 python3 ../Website/convert/lean2md.py
+# ... and the book's final part (Book/leancompanion.tex); then `cd Book && make check`.
+python3 ../Book/lean2tex.py

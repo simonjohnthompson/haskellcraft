@@ -1,7 +1,7 @@
 [book]
 title = "Haskell: The Craft of Functional Programming"
 authors = ["Simon Thompson"]
-description = "Online edition of Haskell: The Craft of Functional Programming, 3rd edition"
+description = "Haskell: The Craft of Functional Programming, fourth edition"
 src = "chapters"
 language = "en"
 

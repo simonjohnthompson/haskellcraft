@@ -1,0 +1,2275 @@
+% Generated from Lean/haskell-proof-companion.md by Book/lean2tex.py:
+% edit the companion, not this file.
+\cleardoublepage
+\addcontentsline{toc}{part}{Mechanical proof for Haskell programs: a companion in Lean}
+\part*{Mechanical proof for Haskell programs: a companion in Lean}
+\label{leanPart}
+\setcounter{secnumdepth}{-1}
+
+\chapter{Introduction}\label{lean-introduction}
+
+It is no accident that definitions of functions in Haskell look like equations. Function definitions in Haskell can be read as statements in logic, and properties of functions follow logically from these definitions. \emph{Haskell: the Craft of Functional Programming} takes an informal, but mathematical, approach to showing this in Chapter 9 (functions over lists), Chapter 11 (higher-order functions), Chapter 14 (algebraic data types) and Chapter 17 (lazy programs).
+
+While there is little doubt that these proofs are valid, it is possible to be more rigorous, and to formalise the propositions and proofs in a \emph{mechanised proof assistant} such as \href{https://lean-lang.org}{Lean} or \href{https://rocq-prover.org}{Rocq}, which would make sure that the proofs were valid, just as a compiler of a programming language checks the validity of a program in the language. In this companion we show how to take definitions from Haskell into Lean, and then how to mechanise results about them in the logic of Lean.
+
+\section{Translating definitions to Lean}\label{lean-translating-definitions-to-lean}
+
+Lean and Haskell are different languages and systems with different properties and behaviour, and so there could be problems in using Lean for this work. In fact, the definitions and results in Chapters 9, 11, and 14 carry over to Lean directly. This is in part because the formulation in the book is clear about the theorems applying to \emph{finite} data. This is also the case for the \emph{finite partial} data in the first part of Chapter 17, but the \emph{infinite} data in the latter half of that chapter does not have a direct equivalent in Lean (it can, however, be represented (or \emph{modelled}) there with more effort).
+
+Functions in Lean are required to be total -- to be defined on their whole domain, omitting no cases, and to \emph{terminate} on all inputs. Most of the definitions we give can be seen to terminate structurally: that is, it is clear how any recursive calls made by a function are to structurally simpler arguments. In cases where this is not explicit a more complicated argument is needed to make it evident to the system that the definition indeed terminates in all cases.
+
+Evaluation in Lean is strict: arguments to function applications are evaluated before the body of the function. By contrast, Haskell evaluation is lazy: evaluation begins with the function body and arguments are only evaluated when needed, if at all.
+Since all the Haskell functions we consider here are \emph{pure} in having no side-effects, and they always terminate, a different evaluation order makes no difference to the final value of a function application, and so the translation of functions into Lean is faithful. (\hyperref[lean-evaluation-order]{Evaluation order}, in Appendix A, says more about this.)
+
+Lean contains the equivalent of algebraic types, including a built-in type of lists, and so translation there is straightforward. However, \texttt{Nat} and \texttt{Int} are different types; subtraction on \texttt{Nat} stops at 0, so \texttt{3~-~5~=~0}, and patterns on \texttt{Nat} use \texttt{n~+~1} where Haskell definitions often use \texttt{n~-~1} in the body. There is no simple equivalent of machine floating-point, \texttt{Float}, so definitions using that type need to be translated in a different way. Strings in Lean are a distinct type, rather than being a synonym for lists of \texttt{Char}; they can be converted to \texttt{List~Char} using the \texttt{toList} function.
+
+Finally, we made a couple of design decisions in making the translation. First, many of the functions are redefined from scratch (\texttt{myMap}, \texttt{+++}, \ldots) rather than using Lean's own definitions, so that the proofs use the book's defining equations, not library lemmas that already prove the results. Secondly, the project doesn't use Mathlib, Lean's large mathematical library. While Mathlib would add many more lemmas and stronger automation, this keeps the project small and self-contained.
+
+\section{Formalising proofs in Lean}\label{lean-formalising-proofs-in-lean}
+
+While the definitions and theorems carry over, the style of the proofs is different. In the book we have shown the proofs in a \emph{direct} `equational' style, typically rewriting an expression in a series of steps for a number of cases. Lean proofs are described \emph{indirectly} as the application of a series of \emph{tactics} to a proof goal; the tactics gradually reduce the goal to simpler goals, and ultimately prove those outright.
+
+What we see in the Lean code is a description of how to build a proof -- like a \emph{recipe} -- rather than the proof itself. This has the advantage that the recipe might be much shorter and high-level (or `strategic'), but it is at the potential cost of concealing the direct proof. This approach is common to other proof assistants such as Rocq; by contrast Agda proofs are in fact expressions in a functional language, but even those are not as immediately clear as proofs in the mathematical style of the book.
+
+\section{Our approach}\label{lean-our-approach}
+
+If you're already familiar with Lean, then the Lean files \href{https://github.com/simonjohnthompson/haskellcraft/tree/main/Lean}{here} should be self-explanatory: they show the Lean versions of the code, theorems and proofs in the various chapters of the book. The \texttt{Additional….lean} files contain the book's exercises from the same sections, with their proofs: to check your understanding, try each exercise yourself before looking at the proof.
+
+If you don't know Lean, this document aims to tell you enough about Lean so that you can understand the Lean files incrementally, chapter by chapter. There is abundant information about Lean online, and in particular \href{https://lean-lang.org/functional_programming_in_lean/}{Functional Programming in Lean} is a textbook on Lean as a functional programming language, and \href{https://leanprover-community.github.io/mathematics_in_lean/mathematics_in_lean.pdf}{Mathematics in Lean} is a course on formalising mathematics in the Lean interactive proof assistant.
+
+\section{Overview}\label{lean-overview}
+
+The companion follows the order of the book. It starts with a first example, the theorem that summing a doubled list is the same as doubling its sum, and uses it to show how to state a theorem in Lean, how a proof is written as a sequence of tactics, and how to follow a proof step by step in Lean's InfoView window. It then works through the proofs of Chapters 9, 11 and 14 in turn. Each proof is presented as the book gives it, then in Lean, together with whatever is new in the Lean version: a tactic, a way of structuring the proof with lemmas, or a way of strengthening the induction hypothesis. Some proofs are also shown failing, since seeing why an attempt doesn't work is often the best way to understand the one that does. After the examples come two sections about Lean itself: why Lean insists that every function is total, which follows from reading propositions as types and proofs as programs, and how Lean's strict evaluation relates to Haskell's lazy evaluation, the subject of Chapter 17. Then come three practical sections: on working with an AI assistant, on getting started with Lean and running the files yourself, and on writing proofs of your own. Three appendices follow: how Haskell definitions translate into Lean, including what to do when Lean won't accept one; tables of the tactics and commands used, each with the place where it is first explained; and a guide to the further examples in the Lean files, the book's exercises and a larger example about expressions, with a parser, an evaluator, a compiler and a simplifier.
+
+Like the online edition of the book, this companion and its Lean files are licensed under a \href{https://creativecommons.org/licenses/by-nc-sa/4.0/}{Creative Commons Attribution-NonCommercial-ShareAlike 4.0 International License} (CC BY-NC-SA 4.0). © Simon Thompson.
+
+\chapter{A first example}\label{lean-a-first-example}
+
+The first example in the book covers lists of integers, and their sums. \texttt{mySum} sums the list, and \texttt{doubleAll} doubles every element in a list. Their definitions are
+
+\begin{leancode}
+def mySum : List Int → Int
+  | []      => 0                     -- (sum.1)
+  | x :: xs => x + mySum xs          -- (sum.2)
+
+def doubleAll : List Int → List Int
+  | []      => []                    -- (doubleAll.1)
+  | z :: zs => 2 * z :: doubleAll zs -- (doubleAll.2)
+\end{leancode}
+
+and it is easy to see the similarities and differences with Haskell syntax. Full details of Lean syntax for definitions are given in \hyperref[lean-appendix-a-from-haskell-to-lean]{Appendix A}.
+
+How are these two functions related?
+
+\begin{leancode}
+theorem sum_doubleAll (xs : List Int) :
+    mySum (doubleAll xs) = 2 * mySum xs
+\end{leancode}
+
+Informally, ``summing a list all of whose elements are doubled gives the same result as doubling the sum of the original list''. Declaring a theorem is just like our earlier definitions: this theorem is called \texttt{sum\_doubleAll}, and has the parameter \texttt{xs}. This means it applies to \emph{all} lists of integers, \texttt{xs}. The statement of the theorem follows the \texttt{:}, and is the \emph{type} expressing an equality between two expressions.
+
+\begin{itemize}
+\tightlist
+\item
+  The fact that this \emph{is} a definition is signalled by the definition operator \texttt{:=} which can be read as \emph{`is defined to be \ldots'}.
+\item
+  All definitions in Lean use this, except definitions by pattern matching (like those of \texttt{doubleAll} and \texttt{mySum} above!)
+\item
+  It is, in fact, the definition of a \emph{function} that proves the theorem for every \texttt{xs}, list of integers; in other words it proves the result \textbf{for all} \texttt{xs}.
+\end{itemize}
+
+This theorem is proved like this:
+
+\begin{leancode}
+theorem sum_doubleAll (xs : List Int) :
+    mySum (doubleAll xs) = 2 * mySum xs := by
+  induction xs with
+  | nil => simp [mySum, doubleAll]
+  | cons x xs hyp =>
+      simp [mySum, doubleAll]
+      omega
+\end{leancode}
+
+There is quite a lot to understand in this code. First, it is a definition. What is defined by this?
+
+\begin{itemize}
+\tightlist
+\item
+  The keyword \texttt{by} signals that this definition is a sequence of \emph{tactics} that step-by-step break down -- and solve -- the original goal.
+\item
+  In other words, what we see is the \emph{recipe} that we talked about in the introduction.
+\item
+  At the top level we can see that the proof is by \texttt{induction} over the list \texttt{xs}.
+\end{itemize}
+
+But how should we understand the initial goal, and how it is solved by breaking it down into sub-goals that are themselves progressively broken down, and solved?
+
+We can only do this by loading the file into the Lean system, and interacting with it in the \textbf{Lean InfoView} window. This lets us see the state at each stage in the proof: the state is a list of (named) hypotheses before the turnstile \texttt{⊢}, and following it the current goal. The stages we look at are labelled 1--6 in this diagram:
+
+\pandocbounded{\includegraphics[keepaspectratio,alt={Cursor positions}]{../Lean/HaskellCraft/Images/CursorPositions.png}}
+
+\begin{itemize}
+\item
+  Immediately following \texttt{by}, position 1, we can see the hypothesis, or assumption that \texttt{xs~:~List~Int} and the goal which is the theorem itself.
+
+  \pandocbounded{\includegraphics[keepaspectratio,alt={DoubleAll 1}]{../Lean/HaskellCraft/Images/DoubleAll1.png}}
+
+  This is broken down into two subgoals by \texttt{induction~xs~with}
+\item
+  Following \texttt{nil~=\textgreater{}}, position 2, we see the first subgoal: proving the theorem in the case of the empty list
+
+  \pandocbounded{\includegraphics[keepaspectratio,alt={DoubleAll 2}]{../Lean/HaskellCraft/Images/DoubleAll2.png}}
+\item
+  At the end of the same line, position 3, we see that this has been solved, by \texttt{simp}lifying the goal using the definitions of the two functions, which both give the result 0.
+
+  \pandocbounded{\includegraphics[keepaspectratio,alt={DoubleAll 3}]{../Lean/HaskellCraft/Images/DoubleAll3.png}}
+\item
+  Following \texttt{cons~x~xs~hyp~=\textgreater{}}, position 4, we see three hypotheses: the names of values on which we're trying to prove the induction step, and the induction \texttt{hyp}othesis, which is named in the case too
+
+  \pandocbounded{\includegraphics[keepaspectratio,alt={DoubleAll 4}]{../Lean/HaskellCraft/Images/DoubleAll4.png}}
+\item
+  At the end of the \texttt{simp} line, position 5, we see the goal has been simplified by using the definitions of the functions, but that we need some properties of arithmetic to make some progress.
+
+  \pandocbounded{\includegraphics[keepaspectratio,alt={DoubleAll 5}]{../Lean/HaskellCraft/Images/DoubleAll5.png}}
+\item
+  At the end of the proof, position 6, we see that \texttt{omega} has given us the needed arithmetic, and has also automatically applied the induction hypothesis.
+
+  \pandocbounded{\includegraphics[keepaspectratio,alt={DoubleAll 6}]{../Lean/HaskellCraft/Images/DoubleAll6.png}}
+\end{itemize}
+
+\chapter{Developing proofs step by step}\label{lean-developing-proofs-step-by-step}
+
+We've just seen how to understand a complete proof, following the stages of the goal-directed development in the Lean InfoView window. But how do we develop proofs step by step? Using Lean in VS Code offers two alternatives:
+
+\begin{itemize}
+\item
+  Intellisense as we type will describe what is incomplete in the proof, and in particular which goals remain to be solved, as can be seen below.
+
+  \pandocbounded{\includegraphics[keepaspectratio,alt={Intellisense}]{../Lean/HaskellCraft/Images/Intellisense.png}}
+
+  This approach is useful as we develop proofs in a single session, but it is less convenient if we want to save proofs between sessions.
+\item
+  We can fill gaps in proofs with \texttt{sorry} which signals an incomplete proof. Of course, this isn't something we'd want to leave in a proof development permanently, but it means we can save the state as proofs are developed. We can include multiple \texttt{sorry} statements, too, as in this example.
+
+  \pandocbounded{\includegraphics[keepaspectratio,alt={Using sorry}]{../Lean/HaskellCraft/Images/Sorry.png}}
+
+  As you can see from the image, a theorem proved using \texttt{sorry} is marked with a warning in VS Code. But note, \emph{theorems that depend on a theorem proved with \texttt{sorry} will not be marked}; \hyperref[lean-what-lean-checks-and-what-it-doesnt]{What Lean checks, and what it doesn't} shows how to find them with \texttt{\#print~axioms}. The VS Code callout in this case gives information about how to track dependencies across theorems, and so to track uses of \texttt{sorry} across proofs.
+
+  Using \texttt{sorry} allows us to develop a proof top-down, systematically replacing these ``holes'' with proofs (including proofs that themselves contain \texttt{sorry}).
+\end{itemize}
+
+\chapter{Proofs about lists: Chapter 9}\label{lean-proofs-about-lists-chapter-9}
+
+The rest of Chapter 9 of the book contains three more proofs by structural induction. Each one adds something new. The first is a straightforward induction about \texttt{length} and \texttt{++}. The second, about \texttt{reverse}, can't be finished without two lemmas. The third, about an efficient \texttt{reverse}, can't be done at all until the statement is generalised. We take them in turn: first the proof as the book gives it, then the Lean version, and then what is new in it. The Lean code is in \href{https://github.com/simonjohnthompson/haskellcraft/blob/main/Lean/HaskellCraft/Chapter9.lean}{\texttt{Chapter9.lean}}.
+
+\section{\texorpdfstring{\texttt{length} and \texttt{++}}{length and ++}}\label{lean-length-and-}
+
+The book proves that the length of a join is the sum of the lengths:
+
+\begin{leancode}
+length (xs ++ ys) = length xs + length ys  -- (length.4)
+\end{leancode}
+
+by induction over \texttt{xs}, the argument that \texttt{++} recurses on, leaving \texttt{ys} arbitrary throughout. The induction step is proved using the definitions, specifically \texttt{(++.2)} and then \texttt{(length.2)}, the induction hypothesis and some simple arithmetic.
+
+In Lean we first need the two functions. Lean has its own \texttt{length} and \texttt{++}, but we define our own, so that the proofs use the book's equations and not lemmas from Lean's library:
+
+\begin{leancode}
+def myLength : List α → Nat
+  | []      => 0                 -- (length.1)
+  | _ :: zs => 1 + myLength zs   -- (length.2)
+
+def myAppend : List α → List α → List α
+  | [],      zs => zs                  -- (++.1)
+  | w :: ws, zs => w :: myAppend ws zs -- (++.2)
+
+infixr:65 " +++ " => myAppend
+\end{leancode}
+
+There are three new things here:
+
+\begin{itemize}
+\tightlist
+\item
+  \texttt{α} is a type variable, like \texttt{a} in Haskell. These functions work over lists of any type. Typing \texttt{\textbackslash{}a} in the editor gives \texttt{α}.
+\item
+  \texttt{myAppend} pattern matches on two arguments at once, and the patterns for the two arguments are separated by a comma. The \texttt{\_} in \texttt{myLength} is a wildcard, as in Haskell.
+\item
+  The \texttt{infixr} line makes \texttt{+++} an infix operator standing for \texttt{myAppend}, associating to the right, with precedence 65. We can then write \texttt{xs~+++~ys}, much as the book writes \texttt{xs~++~ys}.
+\end{itemize}
+
+The theorem and its proof follow exactly the pattern of \texttt{sum\_doubleAll}:
+
+\begin{leancode}
+theorem length_append (xs ys : List α) :
+    myLength (xs +++ ys) = myLength xs + myLength ys := by
+  induction xs with
+  | nil => simp [myLength, myAppend]
+  | cons x xs hyp =>
+      simp only [myLength, myAppend]
+      omega
+\end{leancode}
+
+\texttt{induction~xs} makes the same choice as the book: the induction is over \texttt{xs}, and \texttt{ys} stays fixed. After \texttt{simp\ only\ {[}myLength,\ myAppend{]}} in the \texttt{cons} case, the InfoView shows
+
+\begin{leancode}
+hyp : myLength (xs +++ ys) = myLength xs + myLength ys
+⊢ 1 + myLength (xs +++ ys) = 1 + myLength xs + myLength ys
+\end{leancode}
+
+which is the point the book reaches just before it uses \texttt{(hyp)}. \texttt{omega} finishes the proof, using \texttt{hyp} as one of its facts.
+
+The one new tactic is \texttt{simp~only}. Plain \texttt{simp} uses the equations it is given \emph{and} a large collection of lemmas from Lean's library; \texttt{simp~only} uses just the equations listed. Here that is all we need, and it makes the step match the book's more closely: the goal above comes from \texttt{(++.2)} and \texttt{(length.2)}, and from nothing else.
+
+\section{\texorpdfstring{\texttt{reverse} and \texttt{++}: using lemmas}{reverse and ++: using lemmas}}\label{lean-reverse-and--using-lemmas}
+
+The second example is
+
+\begin{leancode}
+reverse (xs ++ ys) = reverse ys ++ reverse xs  -- (reverse++)
+\end{leancode}
+
+with \texttt{reverse} defined by
+
+\begin{leancode}
+reverse []     = []                 -- (reverse.1)
+reverse (z:zs) = reverse zs ++ [z]  -- (reverse.2)
+\end{leancode}
+
+In the book, both parts of the proof get stuck. In the base case, the two sides simplify to \texttt{reverse~ys} and \texttt{reverse~ys~++~{[}{]}}, and these can only be shown equal using
+
+\begin{leancode}
+xs ++ [] = xs                         -- (++.3)
+\end{leancode}
+
+In the induction step, the two sides become \texttt{(reverse\ ys\ ++\ reverse\ xs)\ ++\ {[}x{]}} and \texttt{reverse\ ys\ ++\ (reverse\ xs\ ++\ {[}x{]})}, which are equal only because \texttt{++} is associative:
+
+\begin{leancode}
+xs ++ (ys ++ zs) = (xs ++ ys) ++ zs  -- (++.4)
+\end{leancode}
+
+Lean gets stuck in the same places. If we try the proof using only the definitions,
+
+\begin{leancode}
+theorem reverse_append (xs ys : List α) :
+    myReverse (xs +++ ys) = myReverse ys +++ myReverse xs := by
+  induction xs with
+  | nil => simp [myAppend, myReverse]
+  | cons x xs hyp => simp [myAppend, myReverse, hyp]
+\end{leancode}
+
+then Lean reports an error on each case, ``unsolved goals'', together with the goal that \texttt{simp} couldn't finish. In the \texttt{nil} case it is
+
+\begin{leancode}
+⊢ myReverse ys = myReverse ys +++ []
+\end{leancode}
+
+and in the \texttt{cons} case it is
+
+\begin{leancode}
+⊢ (myReverse ys +++ myReverse xs) +++ [x] =
+  myReverse ys +++ myReverse xs +++ [x]
+\end{leancode}
+
+These are exactly the book's two sticking points. Because \texttt{+++} was declared with \texttt{infixr}, Lean prints \texttt{a~+++~b~+++~c} for \texttt{a~+++~(b~+++~c)}, so the brackets are only shown on the left-hand side, where they are needed. Reading ``unsolved goals'' this way is a skill worth practising: the message is not just a failure, but a statement of what remains to be proved.
+
+The book leaves \texttt{(++.3)} and \texttt{(++.4)} as exercises. In Lean we have to prove them before we can use them, and both are simple inductions:
+
+\begin{leancode}
+-- (++.3)
+theorem append_nil (xs : List α) : xs +++ ([] : List α) = xs := by
+  induction xs with
+  | nil => rfl
+  | cons x xs hyp => simp [myAppend, hyp]
+
+-- (++.4)
+theorem append_assoc (xs ys zs : List α) :
+    xs +++ (ys +++ zs) = (xs +++ ys) +++ zs := by
+  induction xs with
+  | nil => rfl
+  | cons x xs hyp => simp [myAppend, hyp]
+\end{leancode}
+
+Two things are new here:
+
+\begin{itemize}
+\tightlist
+\item
+  \texttt{rfl} (for \emph{reflexivity}) proves an equation whose two sides compute to the same value. In the base case of \texttt{append\_nil}, \texttt{{[}{]}~+++~{[}{]}} computes to \texttt{{[}{]}} by \texttt{(++.1)}, so there is nothing left to do.
+\item
+  \texttt{hyp} appears in the list given to \texttt{simp}. The induction hypothesis is an equation, just like a defining equation, so \texttt{simp} can rewrite with it. In \texttt{sum\_doubleAll} and \texttt{length\_append} it was \texttt{omega} that used the hypothesis; here \texttt{simp} does, because no arithmetic is involved.
+\end{itemize}
+
+(The type annotation in \texttt{({[}{]}~:~List~α)} says which type of empty list is meant. Lean could work this out from \texttt{xs}, so here the annotation only makes the statement explicit.)
+
+With the two lemmas proved, the main proof goes through. Theorems already proved can be given to \texttt{simp} in just the same way as definitions:
+
+\begin{leancode}
+theorem reverse_append (xs ys : List α) :
+    myReverse (xs +++ ys) = myReverse ys +++ myReverse xs := by
+  induction xs with
+  | nil => simp [myAppend, myReverse, append_nil]
+  | cons x xs hyp => simp [myAppend, myReverse, hyp, ← append_assoc]
+\end{leancode}
+
+The arrow \texttt{←} (typed \texttt{\textbackslash{}l}) in \texttt{←~append\_assoc} tells \texttt{simp} to use the equation from right to left, rewriting \texttt{(xs~+++~ys)~+++~zs} into \texttt{xs~+++~(ys~+++~zs)}. That is the direction needed to make the left-hand side of the stuck goal above match its right-hand side.
+
+As the book says, this is how larger proofs are built: we prove lemmas, just as we write auxiliary functions when programming, and then use them. In Lean, the lemmas become part of a library that any later proof can name.
+
+\section{Generalizing the proof goal}\label{lean-generalizing-the-proof-goal}
+
+The last section of the chapter looks at a more efficient way of reversing a list, by moving the elements of one list onto another one at a time:
+
+\begin{leancode}
+def shunt : List α → List α → List α
+  | [],      ys => ys                 -- (shunt.1)
+  | x :: xs, ys => shunt xs (x :: ys) -- (shunt.2)
+
+def rev (xs : List α) : List α := shunt xs []  -- (rev.1)
+\end{leancode}
+
+The second argument of \texttt{shunt} is an \emph{accumulator}: it collects the result as the recursion goes along. \texttt{rev} is not recursive itself; it just calls \texttt{shunt} with an empty accumulator. Note that the definition of \texttt{rev} uses \texttt{:=}, since it doesn't pattern match.
+
+We would like to prove that reversing twice gives back the original list, \texttt{rev~(rev~xs)~=~xs}. Following the book, the proof is developed through a sequence of attempts, and Lean shows why each of the first two fails.
+
+\textbf{First attempt.} A direct induction on \texttt{xs}:
+
+\begin{leancode}
+theorem rev_rev (xs : List α) : rev (rev xs) = xs := by
+  induction xs with
+  | nil => rfl
+  | cons x xs hyp => simp [rev, shunt]
+\end{leancode}
+
+The base case is fine, but the induction step is left as
+
+\begin{leancode}
+hyp : rev (rev xs) = xs
+⊢ shunt (shunt xs [x]) [] = x :: xs
+\end{leancode}
+
+which is where the book gets to as well. The hypothesis is about \texttt{rev}, while the goal is about \texttt{shunt} with an accumulator \texttt{{[}x{]}}, so the hypothesis is no help. The problem is that \texttt{rev} is not the function defined by recursion; \texttt{shunt} is. So, as the book does, we generalise the statement to one about \texttt{shunt}:
+
+\begin{leancode}
+shunt (shunt xs ys) [] = shunt ys xs
+\end{leancode}
+
+Taking \texttt{ys} to be \texttt{{[}{]}} gives \texttt{rev~(rev~xs)~=~xs} back again.
+
+\textbf{Second attempt.} Induction on \texttt{xs} for the generalised statement:
+
+\begin{leancode}
+theorem shunt_shunt_nil (xs zs : List α) :
+    shunt (shunt xs zs) [] = shunt zs xs := by
+  induction xs with
+  | nil => simp [shunt]
+  | cons x xs hyp => simp [shunt, hyp]
+\end{leancode}
+
+Again the base case works, and the induction step is left as
+
+\begin{leancode}
+zs : List α
+hyp : shunt (shunt xs zs) [] = shunt zs xs
+⊢ shunt (shunt xs (x :: zs)) [] = shunt zs (x :: xs)
+\end{leancode}
+
+The goal is about the accumulator \texttt{x~::~zs}, but the hypothesis is only about \texttt{zs}. Lean adds a warning that \texttt{hyp} was not used, which is another sign that the hypothesis is the wrong one.
+
+\textbf{The successful proof.} What we need, as the book explains, is a hypothesis that holds for \emph{every} value of the accumulator, so that it can be used with \texttt{x~::~zs}. In the book, this means proving
+
+\begin{leancode}
+∀zs (shunt (shunt xs zs) [] = shunt zs xs)
+\end{leancode}
+
+by induction on \texttt{xs}. In Lean it takes just two words, \texttt{generalizing~zs}:
+
+\begin{leancode}
+theorem shunt_shunt_nil (xs zs : List α) :
+    shunt (shunt xs zs) [] = shunt zs xs := by
+  induction xs generalizing zs with
+  | nil => simp [shunt]
+  | cons x xs hyp => simp [shunt, hyp]
+\end{leancode}
+
+The InfoView shows the difference. At the start of the \texttt{cons} case we now have
+
+\begin{leancode}
+hyp : ∀ (zs : List α),
+  shunt (shunt xs zs) [] = shunt zs xs
+zs : List α
+⊢ shunt (shunt (x :: xs) zs) [] = shunt zs (x :: xs)
+\end{leancode}
+
+The hypothesis begins with \texttt{∀~(zs~:~List~α)}, so it holds for every \texttt{zs}, just like the book's \texttt{(hyp)}. When \texttt{simp} has used \texttt{(shunt.2)} to rewrite the goal to \texttt{shunt\ (shunt\ xs\ (x\ ::\ zs))\ {[}{]}\ =\ …}, it can use \texttt{hyp} with \texttt{x~::~zs} in place of \texttt{zs}, and then \texttt{(shunt.2)} once more finishes the proof.
+
+The theorem we wanted now needs no induction at all. It is the lemma with \texttt{{[}{]}} for the accumulator:
+
+\begin{leancode}
+theorem rev_rev (xs : List α) : rev (rev xs) = xs := by
+  simp [rev, shunt_shunt_nil, shunt]
+\end{leancode}
+
+This example shows something about tactic proofs that is easy to miss. The final proof of \texttt{shunt\_shunt\_nil} is shorter than the proof of \texttt{sum\_doubleAll}, but it is the harder of the two: the difficulty is hidden in \texttt{generalizing~zs}, which strengthens the induction hypothesis just as the book's \texttt{∀zs~(…)} does. A short recipe can stand for a substantial proof.
+
+\section{What's new in Chapter 9}\label{lean-whats-new-in-chapter-9}
+
+\begin{itemize}
+\tightlist
+\item
+  \textbf{\texttt{simp~only~{[}...{]}}} simplifies using just the equations listed.
+\item
+  \textbf{\texttt{rfl}} proves an equation whose two sides compute to the same value.
+\item
+  \textbf{Rewriting with the hypothesis:} \texttt{simp~{[}...,~hyp{]}} uses the induction hypothesis as an equation.
+\item
+  \textbf{Lemmas:} a theorem already proved can be given to \texttt{simp}, and \texttt{←~name} uses it from right to left.
+\item
+  \textbf{\texttt{induction\ xs\ generalizing\ zs}} gives an induction hypothesis that holds for every \texttt{zs}.
+\item
+  \textbf{Reading ``unsolved goals'':} when a proof fails, the error shows what is left to prove.
+\end{itemize}
+
+More results about lists, including proofs of some of the book's exercises, are in \href{https://github.com/simonjohnthompson/haskellcraft/blob/main/Lean/HaskellCraft/AdditionalChapter9.lean}{\texttt{AdditionalChapter9.lean}}.
+
+\chapter{Proofs about higher-order functions: Chapter 11}\label{lean-proofs-about-higher-order-functions-chapter-11}
+
+Section 11.6 of the book, Verification and general functions, brings in two new ideas. The first is that functions themselves can be proved equal, and not just their values at particular arguments. The second is that theorems about general functions such as \texttt{map}, \texttt{filter} and \texttt{foldr} hold for every function they are applied to, so that one proof covers a whole family of special cases. The Lean code is in \href{https://github.com/simonjohnthompson/haskellcraft/blob/main/Lean/HaskellCraft/Chapter11.lean}{\texttt{Chapter11.lean}}, which builds on \texttt{Chapter9.lean}.
+
+\section{Composition and extensionality}\label{lean-composition-and-extensionality}
+
+As before, we define our own versions of the functions involved, rather than using Lean's, so that the proofs use the book's equations:
+
+\begin{leancode}
+def myId (x : α) : α := x
+
+def comp (f : β → γ) (g : α → β) : α → γ :=
+  fun x => f (g x)                         -- (comp.1)
+
+infixr:90 " ∘' " => comp
+\end{leancode}
+
+\texttt{fun~x~=\textgreater{}~f~(g~x)} is a lambda expression, Haskell's \texttt{\textbackslash{}x~-\textgreater{}~f~(g~x)}. The infix operator \texttt{∘\textquotesingle{}} stands for our composition; Lean's own is written \texttt{∘} (typed \texttt{\textbackslash{}circ}), so we add a prime to tell them apart.
+
+The book's first function-level proof shows that composing with the identity function changes nothing:
+
+\begin{leancode}
+f . id = f   -- (compId)
+\end{leancode}
+
+The two sides are functions, and the book shows they are equal by the \emph{principle of extensionality}: two functions are equal if they have the same value at every argument. So it is enough to show that \texttt{(f~.~id)~x~=~f~x} for an arbitrary \texttt{x}. Lean's logic includes extensionality, and the tactic \texttt{funext~x} applies it:
+
+\begin{leancode}
+theorem comp_id (f : α → β) : f ∘' myId = f := by
+  funext x
+  simp [comp, myId]
+\end{leancode}
+
+After \texttt{funext~x}, the goal is no longer an equation between functions, but between their values at \texttt{x}:
+
+\begin{leancode}
+x : α
+⊢ (f ∘' myId) x = f x
+\end{leancode}
+
+and \texttt{simp} finishes it using the definitions, just as the book does in two steps.
+
+With \texttt{comp\_id} proved, the book's calculation that \texttt{iter~2~f} is \texttt{twice~f} becomes a single line, which unfolds \texttt{iter} and \texttt{twice} and then uses \texttt{comp\_id}:
+
+\begin{leancode}
+theorem iter_two (f : α → α) : iter 2 f = twice f := by
+  simp [iter, twice, comp_id]
+\end{leancode}
+
+(In \texttt{Chapter11.lean}, \texttt{iter} is defined over \texttt{Nat}, with the patterns \texttt{0} and \texttt{n~+~1} in place of the book's guards on an \texttt{Integer}.)
+
+\section{\texorpdfstring{\texttt{map} and composition}{map and composition}}\label{lean-map-and-composition}
+
+Here is \texttt{map}:
+
+\begin{leancode}
+def myMap (f : α → β) : List α → List β
+  | []      => []                          -- (map.1)
+  | x :: xs => f x :: myMap f xs           -- (map.2)
+\end{leancode}
+
+The function \texttt{f} is named before the colon, so it is a fixed parameter: the pattern matching after the colon is only on the list. The book proves that mapping a composition is the same as composing two maps,
+
+\begin{leancode}
+map (f . g) xs = (map f . map g) xs   -- (map.3)
+\end{leancode}
+
+by induction over \texttt{xs}, using the definitions of \texttt{map} and composition. In Lean:
+
+\begin{leancode}
+theorem map_comp (f : β → γ) (g : α → β) (xs : List α) :
+    myMap (f ∘' g) xs = (myMap f ∘' myMap g) xs := by
+  induction xs with
+  | nil => simp [myMap, comp]
+  | cons x xs hyp => simp [myMap, comp, hyp]
+\end{leancode}
+
+This follows the pattern of the Chapter 9 proofs: \texttt{simp} uses the definitions of \texttt{map} and composition, and the induction hypothesis.
+
+The book proves \texttt{(map.3)} for all finite lists, and leaves the equation between functions, \texttt{map\ (f\ .\ g)\ =\ map\ f\ .\ map\ g}, to Chapter 17, where infinite and partial lists are covered too. Every list in Lean is finite, so the equation between functions follows at once by extensionality:
+
+\begin{leancode}
+theorem map_comp_fun (f : β → γ) (g : α → β) :
+    myMap (f ∘' g) = myMap f ∘' myMap g := by
+  funext xs
+  exact map_comp f g xs
+\end{leancode}
+
+After \texttt{funext~xs} the goal is exactly the statement of \texttt{map\_comp} for \texttt{f}, \texttt{g} and \texttt{xs}. The tactic \texttt{exact} gives a proof of the goal directly, and the proof here is \texttt{map\_comp~f~g~xs}: the theorem \texttt{map\_comp} \emph{applied to} the arguments \texttt{f}, \texttt{g} and \texttt{xs}, just as a function is applied to arguments. That is no accident. A theorem with parameters, like \texttt{map\_comp}, is a function that takes values for its parameters to a proof of the statement for those values.
+
+\section{\texorpdfstring{\texttt{map} and \texttt{filter}}{map and filter}}\label{lean-map-and-filter}
+
+The definition of \texttt{filter} uses \texttt{if~…~then~…~else} in place of the book's guards:
+
+\begin{leancode}
+def myFilter (p : α → Bool) : List α → List α
+  | []      => []                          -- (filter.1)
+  | x :: xs =>
+      if p x then x :: myFilter p xs       -- (filter.2)
+      else myFilter p xs                   -- (filter.3)
+\end{leancode}
+
+The book proves that a \texttt{map} followed by a \texttt{filter} can be replaced by a \texttt{filter} followed by a \texttt{map}, which can be more efficient:
+
+\begin{leancode}
+(filter p . map f) xs = (map f . filter (p . f)) xs
+\end{leancode}
+
+The induction step needs two cases, depending on whether \texttt{p~(f~x)} is \texttt{True} or \texttt{False}, since \texttt{filter} behaves differently in each. Lean's proof makes the same split:
+
+\begin{leancode}
+theorem filter_map (p : β → Bool) (f : α → β) (xs : List α) :
+    (myFilter p ∘' myMap f) xs =
+      (myMap f ∘' myFilter (p ∘' f)) xs := by
+  induction xs with
+  | nil => simp [myMap, myFilter, comp]
+  | cons x xs hyp =>
+      simp only [comp] at hyp
+      cases h : p (f x) with
+      | true  => simp [myMap, myFilter, comp, h, hyp]
+      | false => simp [myMap, myFilter, comp, h, hyp]
+\end{leancode}
+
+\texttt{cases\ h\ :\ p\ (f\ x)\ with} splits the proof into the two possible values of \texttt{p~(f~x)}, \texttt{true} and \texttt{false}, and names the fact about which case we are in \texttt{h}. At the start of the \texttt{true} case the InfoView shows
+
+\begin{leancode}
+hyp : myFilter p (myMap f xs) =
+  myMap f (myFilter (p ∘' f) xs)
+h : p (f x) = true
+⊢ (myFilter p ∘' myMap f) (x :: xs) =
+  (myMap f ∘' myFilter (p ∘' f)) (x :: xs)
+\end{leancode}
+
+Giving \texttt{h} to \texttt{simp} lets it decide the \texttt{if} in \texttt{(filter.2)} and \texttt{(filter.3)}: with \texttt{h}, \texttt{simp} knows which branch to take.
+
+The other new step is \texttt{simp\ only\ {[}comp{]}\ at\ hyp}. Adding \texttt{at~hyp} makes \texttt{simp} work on the hypothesis \texttt{hyp}, not on the goal; here it unfolds the compositions in \texttt{hyp}, which is why the InfoView above shows \texttt{hyp} without any \texttt{∘\textquotesingle{}}. To see why this is needed, leave it out. \texttt{simp} then leaves this goal in each case:
+
+\begin{leancode}
+hyp : (myFilter p ∘' myMap f) xs =
+  (myMap f ∘' myFilter (p ∘' f)) xs
+⊢ myFilter p (myMap f xs) =
+  myMap f (myFilter (p ∘' f) xs)
+\end{leancode}
+
+The goal is exactly \texttt{hyp} with the compositions unfolded. \texttt{simp} can't see this, because it rewrites with \texttt{hyp} only where the left-hand side of \texttt{hyp}, with its \texttt{∘\textquotesingle{}}, appears in the goal, and once \texttt{comp} has been unfolded it no longer does. Lean also warns that \texttt{hyp} was not used. Unfolding \texttt{comp} in \texttt{hyp} as well puts the two in the same form.
+
+The two cases are proved by the same \texttt{simp}, so they can be combined:
+
+\begin{leancode}
+      cases h : p (f x) <;> simp [myMap, myFilter, comp, h, hyp]
+\end{leancode}
+
+\texttt{t1~\textless{};\textgreater{}~t2} runs the tactic \texttt{t2} on every goal that \texttt{t1} produces.
+
+\section{\texorpdfstring{\texttt{map}, \texttt{reverse} and the \texttt{Picture} case study}{map, reverse and the Picture case study}}\label{lean-map-reverse-and-the-picture-case-study}
+
+In this example the book proves
+
+\begin{leancode}
+map f (reverse xs) = reverse (map f xs)  -- (map/reverse)
+\end{leancode}
+
+and uses it to show that flipping a picture horizontally and vertically, in either order, gives the same result. The book's proof uses another general property of \texttt{map}, which it says is ``not hard to prove'':
+
+\begin{leancode}
+map f (ys++zs) = map f ys ++ map f zs  -- (map++)
+\end{leancode}
+
+In Lean we prove it, by the usual induction, and then name it in \texttt{simp} in the proof of \texttt{(map/reverse)}:
+
+\begin{leancode}
+theorem map_append (f : α → β) (ys zs : List α) :
+    myMap f (ys +++ zs) = myMap f ys +++ myMap f zs := by
+  induction ys with
+  | nil => simp [myMap, myAppend]
+  | cons w ws hyp => simp [myMap, myAppend, hyp]
+
+theorem map_reverse (f : α → β) (xs : List α) :
+    myMap f (myReverse xs) = myReverse (myMap f xs) := by
+  induction xs with
+  | nil => simp [myMap, myReverse]
+  | cons x xs hyp => simp [myMap, myReverse, map_append, hyp]
+\end{leancode}
+
+The law about pictures is then a special case, with \texttt{myReverse} for \texttt{f}, and needs no induction of its own:
+
+\begin{leancode}
+def flipH : List (List α) → List (List α) := myReverse
+
+def flipV : List (List α) → List (List α) := myMap myReverse
+
+theorem flipV_flipH (xs : List (List α)) :
+    flipV (flipH xs) = flipH (flipV xs) := by
+  simp [flipV, flipH, map_reverse]
+\end{leancode}
+
+As with \texttt{map\_comp\_fun}, \texttt{funext} turns this into the equation between functions, \texttt{flipV\ ∘\textquotesingle{}\ flipH\ =\ flipH\ ∘\textquotesingle{}\ flipV}.
+
+\section{Libraries of theorems}\label{lean-libraries-of-theorems}
+
+The last part of the section makes the point that these theorems form a library. Once we have proved results about \texttt{map}, \texttt{filter} and \texttt{foldr}, they can be used in proofs about any function defined with them, just as the functions themselves save us writing recursion. In Lean, this is literally what happens: \texttt{map\_reverse} names \texttt{map\_append}, and \texttt{flipV\_flipH} names \texttt{map\_reverse}.
+
+The book's most general example is about \texttt{foldr}. If \texttt{f} is associative and \texttt{st} is an identity for \texttt{f}, then
+
+\begin{leancode}
+foldr f st (xs++ys) = f (foldr f st xs) (foldr f st ys)  -- (foldr.3)
+\end{leancode}
+
+Folding over a joined list can be done by folding over each half separately and combining the results, which is the idea behind splitting a computation between processors, as in MapReduce. In Lean the side conditions become hypotheses of the theorem, named \texttt{assoc} and \texttt{idl}:
+
+\begin{leancode}
+theorem foldr_append (f : α → α → α) (st : α)
+    (assoc : ∀ x y z, f x (f y z) = f (f x y) z)
+    (idl : ∀ x, f st x = x)
+    (xs ys : List α) :
+    myFoldr f st (xs +++ ys) = f (myFoldr f st xs) (myFoldr f st ys)
+\end{leancode}
+
+Writing the proof in Lean showed that only half of the identity condition is needed: \texttt{st} has to be an identity on the left, \texttt{f~st~x~=~x}, but not on the right.
+
+To use the theorem, we apply it to a particular function and starting value, and to proofs that they satisfy the conditions. For example, \texttt{sum\ (xs\ ++\ ys)\ =\ sum\ xs\ +\ sum\ ys} follows by applying \texttt{foldr\_append} to \texttt{(·~+~·)}, \texttt{0}, and the library facts that integer addition is associative and that \texttt{0~+~x~=~x}. The proofs are in \href{https://github.com/simonjohnthompson/haskellcraft/blob/main/Lean/HaskellCraft/AdditionalChapter11.lean}{\texttt{AdditionalChapter11.lean}}, with the section's other exercises.
+
+\section{What's new in Chapter 11}\label{lean-whats-new-in-chapter-11}
+
+\begin{itemize}
+\tightlist
+\item
+  \textbf{\texttt{fun~x~=\textgreater{}~…}} is a lambda expression, Haskell's \texttt{\textbackslash{}x~-\textgreater{}~…}.
+\item
+  \textbf{\texttt{funext~x}} turns an equation between functions, \texttt{f~=~g}, into \texttt{f~x~=~g~x} for an arbitrary \texttt{x}: the principle of extensionality.
+\item
+  \textbf{\texttt{simp~…~at~hyp}} simplifies a hypothesis, rather than the goal.
+\item
+  \textbf{\texttt{cases~h~:~e~with}} splits the proof on the possible values of \texttt{e}, naming the fact \texttt{h} in each case.
+\item
+  \textbf{\texttt{t1~\textless{};\textgreater{}~t2}} runs \texttt{t2} on every goal that \texttt{t1} produces.
+\item
+  \textbf{\texttt{exact}} gives the proof of the goal directly.
+\item
+  \textbf{Theorems as functions:} a theorem can be applied to arguments, as in \texttt{map\_comp~f~g~xs}, to give the statement for those arguments.
+\item
+  \textbf{Hypotheses of theorems:} conditions such as associativity become extra parameters of a theorem.
+\end{itemize}
+
+\chapter{Proofs about algebraic types: Chapter 14}\label{lean-proofs-about-algebraic-types-chapter-14}
+
+The last section of Chapter 14 carries structural induction over from lists to other algebraic types. For each constructor there is a case to prove, and for each recursive argument of a constructor there is an induction hypothesis. There are three examples. The first, about trees, has two induction hypotheses. The second, about \texttt{Maybe}, has none, so it is a proof by cases. The third, about a function \texttt{assoc} that rearranges expressions, needs a different kind of induction altogether, because \texttt{assoc} is not defined by primitive recursion. The Lean code is in \href{https://github.com/simonjohnthompson/haskellcraft/blob/main/Lean/HaskellCraft/Chapter14.lean}{\texttt{Chapter14.lean}}.
+
+\section{Trees}\label{lean-trees}
+
+Haskell's \texttt{data} definitions become \texttt{inductive} definitions in Lean, with each constructor given with its type:
+
+\begin{leancode}
+inductive Tree (α : Type) where
+  | nil  : Tree α
+  | node : α → Tree α → Tree α → Tree α
+
+open Tree
+
+def mapTree (f : α → β) : Tree α → Tree β
+  | nil          => nil                         -- (mapTree.1)
+  | node x t1 t2 =>
+      node (f x) (mapTree f t1) (mapTree f t2)  -- (mapTree.2)
+
+def collapse : Tree α → List α
+  | nil          => []                          -- (collapse.1)
+  | node x t1 t2 =>
+      collapse t1 +++ [x] +++ collapse t2       -- (collapse.2)
+\end{leancode}
+
+The constructors' full names are \texttt{Tree.nil} and \texttt{Tree.node}; \texttt{open~Tree} lets us write just \texttt{nil} and \texttt{node}.
+
+The book proves that collapsing a tree and then mapping over the list gives the same result as mapping over the tree and then collapsing it:
+
+\begin{leancode}
+map f (collapse tr) = collapse (mapTree f tr)  -- (map-collapse)
+\end{leancode}
+
+In the \texttt{Node} case there are two induction hypotheses, one for each subtree. The proof uses the definitions, the result \texttt{(map++)} from Chapter 11, and both hypotheses. In Lean:
+
+\begin{leancode}
+theorem map_collapse (f : α → β) (tr : Tree α) :
+    myMap f (collapse tr) = collapse (mapTree f tr) := by
+  induction tr with
+  | nil => simp [collapse, mapTree, myMap]
+  | node x tr1 tr2 hyp1 hyp2 =>
+      simp [collapse, mapTree, map_append,
+            myMap, myAppend, hyp1, hyp2]
+\end{leancode}
+
+Lean derives an induction principle from every \texttt{inductive} definition, so \texttt{induction~tr} gives one case for each constructor of \texttt{Tree}, as in the book. At the start of the \texttt{node} case, the InfoView shows the two hypotheses, named \texttt{hyp1} and \texttt{hyp2} in the \texttt{with} pattern:
+
+\begin{leancode}
+hyp1 : myMap f (collapse tr1) = collapse (mapTree f tr1)
+hyp2 : myMap f (collapse tr2) = collapse (mapTree f tr2)
+⊢ myMap f (collapse (node x tr1 tr2)) =
+  collapse (mapTree f (node x tr1 tr2))
+\end{leancode}
+
+Using the definitions and \texttt{map\_append}, without the hypotheses, takes both sides to the point the book reaches just before it uses \texttt{(hyp.1)} and \texttt{(hyp.2)}:
+
+\begin{leancode}
+⊢ myMap f (collapse tr1) +++
+    f x :: myMap f (collapse tr2) =
+  collapse (mapTree f tr1) +++
+    f x :: collapse (mapTree f tr2)
+\end{leancode}
+
+(\texttt{{[}f~x{]}~+++~ys} has become \texttt{f~x~::~ys}, by the definition of \texttt{+++}.) The hypotheses then make the two sides the same. Note that \texttt{map\_append}, proved for Chapter 11, is used here just by naming it: the library of theorems in action.
+
+\section{\texorpdfstring{The \texttt{Maybe} type}{The Maybe type}}\label{lean-the-maybe-type}
+
+Lean has its own version of \texttt{Maybe}, called \texttt{Option}, but we define the book's type:
+
+\begin{leancode}
+inductive Maybe (α : Type) where
+  | nothing : Maybe α
+  | just    : α → Maybe α
+
+open Maybe
+
+def maybe (n : β) (f : α → β) : Maybe α → β
+  | nothing => n
+  | just x  => f x
+
+def myAbs (x : Int) : Int := if x ≥ 0 then x else -x
+\end{leancode}
+
+\texttt{Maybe} is not recursive, so, as the book says, induction over it is just proof by cases, with no induction hypotheses. The example is
+
+\begin{leancode}
+maybe 2 abs x ≥ 0
+\end{leancode}
+
+In Lean, \texttt{cases~x} does the case split:
+
+\begin{leancode}
+theorem maybe_abs (x : Maybe Int) : maybe 2 myAbs x ≥ 0 := by
+  cases x with
+  | nothing => simp [maybe]
+  | just y =>
+      simp only [maybe, myAbs]
+      split <;> omega
+\end{leancode}
+
+The \texttt{nothing} case is \texttt{2~≥~0}. In the \texttt{just} case the book stops at \texttt{abs~y~≥~0}, taking it as known. In Lean, \texttt{abs} is our own \texttt{myAbs}, so we have to prove it. After \texttt{simp\ only\ {[}maybe,\ myAbs{]}} the goal is
+
+\begin{leancode}
+⊢ (if y ≥ 0 then y else -y) ≥ 0
+\end{leancode}
+
+and \texttt{split} splits the \texttt{if} into two goals: \texttt{y~≥~0} assuming \texttt{y~≥~0}, and \texttt{-y~≥~0} assuming \texttt{¬y~≥~0}. \texttt{omega} proves each of them.
+
+The book proves the result ``for all defined values \texttt{x}'', and the earlier proofs were ``for all finite'' lists and trees. In Lean these conditions disappear: every value of an \texttt{inductive} type is finite and defined.
+
+\section{\texorpdfstring{Other forms of proof: \texttt{assoc}}{Other forms of proof: assoc}}\label{lean-other-forms-of-proof-assoc}
+
+The type of expressions has constructors for literals, addition and subtraction, and \texttt{eval} gives the value of an expression:
+
+\begin{leancode}
+inductive Expr where
+  | lit : Int → Expr
+  | add : Expr → Expr → Expr
+  | sub : Expr → Expr → Expr
+
+open Expr
+
+def eval : Expr → Int
+  | lit n     => n
+  | add e1 e2 => eval e1 + eval e2
+  | sub e1 e2 => eval e1 - eval e2
+\end{leancode}
+
+The book's function \texttt{assoc} rearranges an expression so that additions are nested to the right. Its first equation is not primitive recursive: it calls \texttt{assoc} on a rearranged expression, not on a part of the original one. The book argues that \texttt{assoc} terminates nonetheless, because the rearrangement keeps the number of \texttt{Add}s the same but reduces the number of them nested to the left at the top of the expression.
+
+In Lean, this argument has to be written into the definition. If we write \texttt{assoc} as in Haskell, Lean rejects it:
+
+\begin{leancode}
+fail to show termination for
+  assoc
+with errors
+failed to infer structural recursion:
+Cannot use parameter #1:
+  failed to eliminate recursive application
+    assoc (e1.add (e2.add e3))
+\end{leancode}
+
+(Lean displays \texttt{add~e1~e2} as \texttt{e1.add~e2}.) Lean first tries structural recursion, which fails because \texttt{add~e1~(add~e2~e3)} is not part of \texttt{add~(add~e1~e2)~e3}. It then tries to show that the size of the argument decreases, and is left with the goal
+
+\begin{leancode}
+⊢ 1 + sizeOf e1 + (1 + sizeOf e2 + sizeOf e3) <
+  1 + (1 + sizeOf e1 + sizeOf e2) + sizeOf e3
+\end{leancode}
+
+which is false: both expressions have the same size. So we follow the book and say why \texttt{assoc} terminates. First we define the size of an expression and the number of \texttt{add}s left-nested at its top:
+
+\begin{leancode}
+def size : Expr → Nat
+  | lit _     => 1
+  | add e1 e2 => 1 + size e1 + size e2
+  | sub e1 e2 => 1 + size e1 + size e2
+
+def leftAdds : Expr → Nat
+  | add e1 _ => 1 + leftAdds e1
+  | _        => 0
+\end{leancode}
+
+Then the definition of \texttt{assoc} is followed by two clauses that explain why it terminates:
+
+\begin{leancode}
+def assoc : Expr → Expr
+  | add (add e1 e2) e3 => assoc (add e1 (add e2 e3))   -- (assoc.1)
+  | add e1 e2          => add (assoc e1) (assoc e2)    -- (assoc.2)
+  | sub e1 e2          => sub (assoc e1) (assoc e2)    -- (assoc.3)
+  | lit n              => lit n                        -- (assoc.4)
+termination_by e => (size e, leftAdds e)
+decreasing_by all_goals simp [size, leftAdds]; omega
+\end{leancode}
+
+\texttt{termination\_by} gives a measure for each argument \texttt{e}: here the pair \texttt{(size~e,~leftAdds~e)}. Pairs are compared lexicographically, so the measure decreases if the size goes down, or if the size stays the same and \texttt{leftAdds} goes down. Lean then has to check, for each recursive call, that the measure of the argument of the call is smaller than the measure of \texttt{e}. In the call in \texttt{(assoc.1)} the size stays the same and \texttt{leftAdds} goes down by one; in the other calls the size goes down. \texttt{decreasing\_by} gives the tactics to prove these facts: \texttt{all\_goals} applies \texttt{simp\ {[}size,\ leftAdds{]};\ omega} to every one of them, and \texttt{;} runs the two tactics one after another.
+
+The patterns of \texttt{assoc} overlap, as in the book: Lean, like Haskell, tries them in order, so \texttt{(assoc.2)} applies only when \texttt{e1} is not itself an \texttt{add}.
+
+The book then proves that rearranging an expression does not change its value:
+
+\begin{leancode}
+eval (assoc ex) = eval ex  -- (eval-assoc)
+\end{leancode}
+
+Structural induction over \texttt{Expr} handles the \texttt{Lit} and \texttt{Sub} cases, but not the \texttt{Add} case. In Lean, after \texttt{induction~ex} and then \texttt{cases~e1} in the \texttt{add} case, the case where \texttt{e1} is itself an \texttt{add} is stuck at
+
+\begin{leancode}
+hyp1 : eval (assoc (f1.add f2)) = eval (f1.add f2)
+hyp2 : eval (assoc e2) = eval e2
+⊢ eval (assoc (f1.add (f2.add e2))) =
+  eval ((f1.add f2).add e2)
+\end{leancode}
+
+The hypotheses are about the parts of the expression, \texttt{f1.add~f2} and \texttt{e2}, but \texttt{(assoc.1)} calls \texttt{assoc} on \texttt{f1.add~(f2.add~e2)}, which isn't one of them. The book gets round this with an induction on the number of \texttt{Add}s left-nested at the top of \texttt{e1}: the same quantity that shows \texttt{assoc} terminates.
+
+Lean does the equivalent automatically. Along with a definition that uses \texttt{termination\_by}, Lean generates an induction principle that follows the definition's own recursion, called \texttt{assoc.induct}. It has one case for each equation of \texttt{assoc}, with an induction hypothesis for each recursive call that equation makes. That is exactly what the proof needs:
+
+\begin{leancode}
+theorem eval_assoc (ex : Expr) : eval (assoc ex) = eval ex := by
+  induction ex using assoc.induct with
+  | case1 e1 e2 e3 hyp =>
+      rw [assoc, hyp]
+      simp [eval]
+      omega
+  | case2 e1 e2 h hyp1 hyp2 =>
+      rw [assoc]
+      · simp [eval, hyp1, hyp2]
+      · exact h
+  | case3 e1 e2 hyp1 hyp2 => simp [assoc, eval, hyp1, hyp2]
+  | case4 n => simp [assoc]
+\end{leancode}
+
+\texttt{induction\ ex\ using\ assoc.induct} names the induction principle to use. The cases are called \texttt{case1} to \texttt{case4}, one for each equation of \texttt{assoc}.
+
+In \texttt{case1}, for \texttt{(assoc.1)}, the hypothesis \texttt{hyp} is about the argument of the recursive call, which is just what was missing above:
+
+\begin{leancode}
+hyp : eval (assoc (e1.add (e2.add e3))) =
+  eval (e1.add (e2.add e3))
+⊢ eval (assoc ((e1.add e2).add e3)) =
+  eval ((e1.add e2).add e3)
+\end{leancode}
+
+\texttt{rw~{[}assoc,~hyp{]}} rewrites with \texttt{(assoc.1)} and then with \texttt{hyp}. The tactic \texttt{rw} (``rewrite'') replaces the left-hand side of an equation with its right-hand side, once, and nothing else; \texttt{simp}, by contrast, rewrites repeatedly with everything it is given. Here \texttt{rw} gives the steps in the book's order. After \texttt{simp~{[}eval{]}} all that is left is the associativity of \texttt{+}, which \texttt{omega} proves:
+
+\begin{leancode}
+⊢ eval e1 + (eval e2 + eval e3) =
+  eval e1 + eval e2 + eval e3
+\end{leancode}
+
+\texttt{case2}, for \texttt{(assoc.2)}, has hypotheses for both recursive calls, \texttt{hyp1} and \texttt{hyp2}, and also a hypothesis \texttt{h} that records that the first equation did not apply:
+
+\begin{leancode}
+h : ∀ (e1_1 e2 : Expr), e1 = e1_1.add e2 → False
+\end{leancode}
+
+that is, \texttt{e1} is not of the form \texttt{add~\_~\_}. This is the book's case where there are no \texttt{Add}s at the top of \texttt{e1}. Because the patterns overlap, \texttt{(assoc.2)} holds only under this condition, so \texttt{rw~{[}assoc{]}} leaves two goals: the rewritten goal, and the condition itself. The \texttt{·} (``focusing dot'') works on one goal at a time: the first is proved by \texttt{simp} using the hypotheses, and the second is exactly \texttt{h}.
+
+\texttt{case3} and \texttt{case4}, for \texttt{Sub} and \texttt{Lit}, are as in the book: straightforward simplification, using the hypotheses in the \texttt{sub} case.
+
+The Lean proof follows the book's argument, but needs less ingenuity. The book has to set up its own induction on the number of left-nested \texttt{Add}s. In Lean, that work was done once, in \texttt{termination\_by}, and the induction principle comes with the definition.
+
+\section{What's new in Chapter 14}\label{lean-whats-new-in-chapter-14}
+
+\begin{itemize}
+\tightlist
+\item
+  \textbf{\texttt{inductive}} defines a type, as \texttt{data} does in Haskell, with each constructor given with its type. \textbf{\texttt{open}} lets us use the constructors' short names.
+\item
+  \textbf{\texttt{induction}} works for any \texttt{inductive} type, giving one case per constructor and one hypothesis per recursive argument.
+\item
+  \textbf{\texttt{cases~x~with}} splits the proof on the constructors of \texttt{x}, with no induction hypotheses.
+\item
+  \textbf{\texttt{split}} splits a goal containing \texttt{if~…~then~…~else} into two goals, one for each branch.
+\item
+  \textbf{\texttt{termination\_by}} gives a measure that decreases on each recursive call, and \textbf{\texttt{decreasing\_by}} proves that it does.
+\item
+  \textbf{\texttt{f.induct}} is the induction principle that follows the recursion of \texttt{f}, used as \texttt{induction\ x\ using\ f.induct}.
+\item
+  \textbf{\texttt{rw~{[}eq{]}}} rewrites once with an equation, left to right.
+\item
+  \textbf{\texttt{·}} focuses on one goal at a time, when a tactic leaves several.
+\item
+  \textbf{\texttt{;}} runs two tactics one after the other, and \textbf{\texttt{all\_goals~t}} runs \texttt{t} on every goal.
+\end{itemize}
+
+\chapter{Why Lean works this way}\label{lean-why-lean-works-this-way}
+
+In the last three sections, Lean has behaved differently from Haskell in two ways. It has refused a definition that Haskell accepts, as with \texttt{assoc}. And it has dropped the conditions that the book puts on its results, ``for all finite lists'' and ``for all defined values''. Both come from the same source: in Lean, a proof is a program. This section explains what that means, and why it forces every Lean function to be total.
+
+\section{Proofs are programs}\label{lean-proofs-are-programs}
+
+In its section on a little logic, the book explains implication with an example. If we assume that petrol costs 27p a litre, then we can prove that 4 litres cost £1.08:
+
+\begin{leancode}
+1 litre costs 27p  ⇒  4 litres cost £1.08
+\end{leancode}
+
+This doesn't tell us what 4 litres cost, only what follows if the assumption holds. To use it, we need evidence for the assumption, such as a receipt showing that petrol was bought at 27p a litre; the arithmetic then turns that evidence into evidence that 4 litres cost £1.08. The book then gives another way to see it: a proof of \texttt{A~⇒~B} is a \emph{process} for turning a proof of \texttt{A} into a proof of \texttt{B}.
+
+In Lean this is meant literally. A proposition is a type, and a proof of it is a value of that type. A proof of \texttt{A~→~B} (Lean writes \texttt{→} for both implication and function types) is a function from proofs of \texttt{A} to proofs of \texttt{B}. So using an implication means applying a function:
+
+\begin{leancode}
+theorem mp (p q : Prop) (hpq : p → q) (hp : p) : q := hpq hp
+\end{leancode}
+
+\texttt{Prop} is the type of propositions. Given a proof \texttt{hpq} of \texttt{p~→~q} and a proof \texttt{hp} of \texttt{p}, the proof of \texttt{q} is \texttt{hpq~hp}: the function \texttt{hpq} applied to \texttt{hp}. The name \texttt{mp} is short for \emph{modus ponens}, the traditional name for this rule of logic: from \texttt{A~⇒~B} and \texttt{A}, conclude \texttt{B}. Under Curry--Howard, modus ponens is function application.
+
+A proof of a conjunction \texttt{p~∧~q} is a pair of proofs, one of \texttt{p} and one of \texttt{q}. Here is a proof that \texttt{∧} is commutative, written directly as a program:
+
+\begin{leancode}
+theorem and_swap' (p q : Prop) : p ∧ q → q ∧ p :=
+  fun ⟨hp, hq⟩ => ⟨hq, hp⟩
+\end{leancode}
+
+This is the function that swaps the two parts of a pair. (\texttt{⟨…⟩} builds a pair, or takes one apart in a pattern.) The same theorem can be proved with tactics:
+
+\begin{leancode}
+theorem and_swap (p q : Prop) : p ∧ q → q ∧ p := by
+  intro ⟨hp, hq⟩
+  exact ⟨hq, hp⟩
+\end{leancode}
+
+\texttt{intro} assumes the left-hand side of the implication, taking the pair apart as it does so, and \texttt{exact} gives the proof of the right-hand side. The tactics are a recipe for building the program, and \texttt{\#print~and\_swap} shows the program they build:
+
+\begin{leancode}
+theorem and_swap : ∀ (p q : Prop), p ∧ q → q ∧ p :=
+fun p q h =>
+  match h with
+  | ⟨hp, hq⟩ => ⟨hq, hp⟩
+\end{leancode}
+
+This is the same function as before. Every tactic proof in this companion builds a program in this way, though most of those programs are much larger.
+
+The file \href{https://github.com/simonjohnthompson/haskellcraft/blob/main/Lean/HaskellCraft/Logic.lean}{\texttt{Logic.lean}} has more examples like these, covering \texttt{∧}, \texttt{∨}, \texttt{¬}, \texttt{↔}, \texttt{∀} and \texttt{∃}, each proved with tactics and some also as programs. It ends each topic with exercises, for practice with the logic that the other files use without saying so.
+
+This link between logic and programming is called the \emph{Curry--Howard correspondence}, or \emph{propositions as types}:
+
+{\def\LTcaptype{none} % do not increment counter
+\begin{longtable}[]{@{}ll@{}}
+\toprule\noalign{}
+Logic & Programming \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+Proposition & Type \\
+Proof & Program: a value of the type \\
+Implication \texttt{A~→~B} & Function type \texttt{A~→~B} \\
+Conjunction \texttt{A~∧~B} & Pair type \texttt{A~×~B} \\
+Disjunction \texttt{A~∨~B} & Sum type, Haskell's \texttt{Either~A~B} \\
+For all \texttt{∀~x,~P~x} & Dependent function type \texttt{(x~:~α)~→~P~x} \\
+Proof by induction & Definition by recursion \\
+Checking a proof & Type checking \\
+\end{longtable}
+}
+
+The disjunction row works in the same way as the others. A value of \texttt{Either~A~B} is either \texttt{Left~a}, with \texttt{a} a value of \texttt{A}, or \texttt{Right~b}, with \texttt{b} a value of \texttt{B}. In the same way, a proof of \texttt{A~∨~B} is either a proof of \texttt{A} or a proof of \texttt{B}, and it records which.
+
+Some rows of the table have come up already:
+
+\begin{itemize}
+\tightlist
+\item
+  \textbf{For all.} The theorem \texttt{sum\_doubleAll} has a parameter \texttt{(xs~:~List~Int)}, so its proof is a function. Given any list \texttt{xs}, it returns a proof of \texttt{mySum\ (doubleAll\ xs)\ =\ 2\ *\ mySum\ xs} for that \texttt{xs}. This is why a theorem can be applied to arguments, as in \texttt{map\_comp~f~g~xs} in Chapter 11. The type is \emph{dependent} because the type of the result, the equation, depends on the value of the argument \texttt{xs}.
+\item
+  \textbf{Induction.} A proof by induction is a recursive function. The induction hypothesis is the recursive call: in the \texttt{cons} case, \texttt{hyp} is the proof for the tail \texttt{xs}, which the function gets by calling itself on \texttt{xs}. That is why the book can say that induction isn't circular: building the proof for \texttt{{[}1,2,3{]}} calls on the proof for \texttt{{[}2,3{]}}, which calls on the proof for \texttt{{[}3{]}}, and so on down to \texttt{{[}{]}}.
+\item
+  \textbf{Checking.} When Lean checks a proof, it checks that a program has the type it claims to have, just as a Haskell compiler checks a program's types. When the check succeeds, the editor shows a green tick beside the line.
+\end{itemize}
+
+\section{Every function must be total}\label{lean-every-function-must-be-total}
+
+What happens if a program loops? In Haskell, a definition like
+
+\begin{leancode}
+loop :: a
+loop = loop
+\end{leancode}
+
+is accepted, and \texttt{loop} has every type. Evaluating it never finishes. If Lean accepted the same definition, then under Curry--Howard \texttt{loop} would be a proof of every proposition, including \texttt{False}, the proposition with no proofs. So Lean rejects it:
+
+\begin{leancode}
+theorem loop : False := loop
+\end{leancode}
+
+\begin{leancode}
+fail to show termination for
+  loop
+with errors
+failed to infer structural recursion:
+no parameters suitable for structural recursion
+
+well-founded recursion cannot be used, `loop` does not take any (non-fixed) arguments
+\end{leancode}
+
+For proofs to be trustworthy, every function in Lean has to be \emph{total}. That means two things:
+
+\begin{itemize}
+\tightlist
+\item
+  A function must be defined on every input: every case is covered. If a definition by pattern matching misses a case, as \texttt{\textbar{}~x~::~\_~=\textgreater{}~x} does for a function on lists, Lean reports \texttt{Missing~cases:~{[}{]}}.
+\item
+  Every recursion must terminate. Lean accepts structural recursion, on a part of the input, without further argument. Other recursion needs an argument why it terminates, as \texttt{termination\_by} gave for \texttt{assoc} in Chapter 14.
+\end{itemize}
+
+In Haskell, the definedness and termination section of Chapter 9 gives an example of a function that doesn't terminate on some of its inputs:
+
+\begin{leancode}
+fact :: Integer -> Integer
+fact n
+  | n==0        = 1
+  | otherwise   = n * fact (n-1)
+\end{leancode}
+
+On a negative argument the recursion never stops: \texttt{fact~(-2)} calls \texttt{fact~(-3)}, which calls \texttt{fact~(-4)}, and so on. The book's point is that the value of \texttt{fact~(-2)} is undefined, so even a law as simple as \texttt{0~*~e~=~0} fails when \texttt{e} is \texttt{fact~(-2)}. This is why the book's results are stated ``for all defined values''. Under Curry--Howard there is a further problem: \texttt{fact~(-2)} is not a value of type \texttt{Integer} at all, so it can't be read as a proof of anything. Lean rejects the same definition:
+
+\begin{leancode}
+def fact (n : Int) : Int :=
+  if n == 0 then 1 else n * fact (n - 1)
+\end{leancode}
+
+The error ends with the goal that Lean couldn't prove:
+
+\begin{leancode}
+n : Int
+h✝ : ¬(n == 0) = true
+⊢ sizeOf (n - 1) < sizeOf n
+\end{leancode}
+
+No proof is possible here, since \texttt{fact} really doesn't terminate on negative numbers. The fix is to change the test from \texttt{n~==~0} to \texttt{n~≤~0}, so that \texttt{fact} gives \texttt{1} on every argument that is not positive. That is not enough on its own, because Lean still can't see why the recursion stops. We also say what decreases, as we did for \texttt{assoc}:
+
+\begin{leancode}
+def fact (n : Int) : Int :=
+  if n ≤ 0 then 1 else n * fact (n - 1)
+termination_by n.toNat
+\end{leancode}
+
+\texttt{n.toNat} is \texttt{n} as a natural number, with negative numbers going to \texttt{0}. On each recursive call \texttt{n} is positive, so \texttt{(n~-~1).toNat} is smaller than \texttt{n.toNat}, and Lean proves this by itself, with no \texttt{decreasing\_by}. Now \texttt{\#eval~fact~(-2)} gives \texttt{1}, and \texttt{0~*~fact~n~=~0} holds for every \texttt{n}, with no condition about definedness: \texttt{simp} proves it. (Defining \texttt{fact} on \texttt{Nat}, the natural numbers, would also work, with structural recursion.)
+
+Lean has one way out. A function declared with \texttt{partial~def} doesn't have to be shown to terminate:
+
+\begin{leancode}
+partial def pfact (n : Int) : Int :=
+  if n == 0 then 1 else n * pfact (n - 1)
+
+#eval pfact 5    -- 120
+\end{leancode}
+
+\texttt{pfact} runs, but nothing can be proved about it: Lean treats it as a constant whose definition it can't see. \texttt{simp~{[}pfact{]}} makes no progress on \texttt{pfact~0~=~1}, and \texttt{unfold~pfact} fails. Nor can \texttt{partial~def} be used to prove \texttt{False}. Lean only accepts a \texttt{partial~def} when it can show that the result type has a value, which \texttt{False} doesn't.
+
+This is the price of totality. Some definitions need an argument for why they terminate, and a function Lean can't see to terminate can be run but not reasoned about. In return, every Lean value is defined, and every value of an \texttt{inductive} type is finite. This is why the conditions ``for all finite'' and ``for all defined'' disappeared from the theorems in the last three sections. Those theorems are about finite, defined values in the book too, so they carry over to Lean directly. The next section looks at Chapter 17, where the book's proofs are about lazy evaluation and about lists that are partial or infinite, and these have to be modelled explicitly in Lean.
+
+\section{What's new: proofs as programs and totality}\label{lean-whats-new-proofs-as-programs-and-totality}
+
+\begin{itemize}
+\tightlist
+\item
+  \textbf{Propositions are types, and proofs are programs}: the Curry--Howard correspondence.
+\item
+  \textbf{\texttt{Prop}} is the type of propositions. \textbf{\texttt{→}} is both implication and the function type, and \textbf{\texttt{⟨…⟩}} builds or takes apart a pair, such as a proof of \texttt{p~∧~q}.
+\item
+  \textbf{\texttt{intro}} assumes the left-hand side of an implication.
+\item
+  \textbf{\texttt{\#print}} shows a definition, including the program that a tactic proof builds.
+\item
+  \textbf{Totality}: Lean rejects a definition that misses a case or that it can't see to terminate.
+\item
+  \textbf{\texttt{partial~def}} defines a function that can be run with \texttt{\#eval}, but not reasoned about.
+\end{itemize}
+
+\chapter{Laziness and proof: Chapter 17}\label{lean-laziness-and-proof-chapter-17}
+
+Lean evaluates strictly: the arguments of a function are evaluated before its body. Haskell is lazy: an argument is evaluated only when, and as far as, it is needed. For the proofs of Chapters 9, 11 and 14 this difference doesn't matter. All the functions are pure, so if two orders of evaluation both give a value, it is the same value, and every Lean function is total, so every order gives a value. That is why \texttt{simp} and \texttt{rw} can replace equals by equals anywhere in a term, without asking when that part of the term would be evaluated.
+
+Laziness does matter in one way. Because Haskell evaluates only what it needs, its types contain values that Lean's types don't: partial lists such as \texttt{2:3:undef}, whose tail is undefined, and infinite lists such as \texttt{{[}1~..{]}}. The section Proof revisited of Chapter 17 looks at proofs about these lists. In Lean, every value of an \texttt{inductive} type is finite and defined, so these lists have to be \emph{modelled}: we define new types to represent them. This section does that in detail for the finite and partial lists, and then gives an overview of the ways that infinite lists can be modelled. The Lean code for the first part is in \href{https://github.com/simonjohnthompson/haskellcraft/blob/main/Lean/HaskellCraft/Chapter17.lean}{\texttt{Chapter17.lean}}.
+
+\section{Finite and partial lists}\label{lean-finite-and-partial-lists}
+
+The book calls the lists that are finite or partial \emph{fp-lists}. To represent them in Lean, we add a third constructor to the type of lists, standing for a list whose remainder is undefined:
+
+\begin{leancode}
+inductive PList (α : Type) where
+  | nil   : PList α
+  | undef : PList α
+  | cons  : α → PList α → PList α
+\end{leancode}
+
+The book's partial list \texttt{2:3:undef} is \texttt{cons\ 2\ (cons\ 3\ undef)}. There is one simplification: the book's lists can also have undefined \emph{elements}, as in \texttt{undef:{[}2,3{]}}, but the elements of a \texttt{PList} are always defined.
+
+Because \texttt{PList} is an \texttt{inductive} type, Lean derives an induction principle for it, and it is just the one that the book gives for fp-lists. There are two base cases, \texttt{P(nil)} and \texttt{P(undef)}, and the usual induction step, proving \texttt{P(cons~x~xs)} assuming \texttt{P(xs)}. So \texttt{induction~xs} gives three cases instead of two.
+
+The book's functions need one more equation each, saying what happens on \texttt{undef}. A function that pattern matches on its argument can't get any further when the argument is undefined, so its result is undefined too: these are the book's equations \texttt{(sum.u)}, \texttt{(doubleAll.u)} and so on. For \texttt{doubleAll} the result is a list, so the extra equation is \texttt{doubleAll\ undef\ =\ undef}:
+
+\begin{leancode}
+def doubleAll : PList Int → PList Int
+  | nil       => nil                      -- (doubleAll.1)
+  | undef     => undef                    -- (doubleAll.u)
+  | cons z zs => cons (2 * z) (doubleAll zs) -- (doubleAll.2)
+\end{leancode}
+
+For \texttt{sum}, the result is an integer, and \texttt{sum~undef} is an undefined integer, which \texttt{Int} doesn't have. So we use \texttt{Option~Int}, Lean's version of Haskell's \texttt{Maybe~Int}, with \texttt{none} for the undefined integer and \texttt{some~n} for the defined integer \texttt{n}:
+
+\begin{leancode}
+def psum : PList Int → Option Int
+  | nil       => some 0                   -- (sum.1)
+  | undef     => none                     -- (sum.u)
+  | cons x xs => (x + ·) <$> psum xs      -- (sum.2)
+\end{leancode}
+
+\texttt{\textless{}\$\textgreater{}} is Haskell's \texttt{fmap} on \texttt{Maybe}: it applies a function to the value inside a \texttt{some}, and leaves \texttt{none} as it is. \texttt{(x~+~·)} is the function that adds \texttt{x}, Haskell's section \texttt{(x~+)}. Addition is strict, so if the sum of the tail is undefined, so is the whole sum. \texttt{\#eval\ psum\ (cons\ 2\ (cons\ 3\ undef))} gives \texttt{none}, and \texttt{\#eval\ psum\ (cons\ 2\ (cons\ 3\ nil))} gives \texttt{some~5}.
+
+\subsection{\texorpdfstring{\texttt{sum} and \texttt{doubleAll} for fp-lists}{sum and doubleAll for fp-lists}}\label{lean-sum-and-doubleall-for-fp-lists}
+
+The book shows that \texttt{(sum-double)}, the first theorem of Chapter 9, holds for all fp-lists, not just finite ones. In Lean, \texttt{2~*~sum~xs} becomes \texttt{(2~*~·)~\textless{}\$\textgreater{}~psum~xs}, since multiplication is strict too:
+
+\begin{leancode}
+theorem sum_doubleAll (xs : PList Int) :
+    psum (doubleAll xs) = (2 * ·) <$> psum xs := by
+  induction xs with
+  | nil => simp [psum, doubleAll]
+  | undef => simp [psum, doubleAll]
+  | cons x xs hyp =>
+      simp only [psum, doubleAll, hyp, Functor.map_map]
+      congr 1
+      funext y
+      omega
+\end{leancode}
+
+The new case is \texttt{undef}, the book's \texttt{(sum-double.u)}:
+
+\begin{leancode}
+⊢ psum (doubleAll undef) = (fun x => 2 * x) <$> psum undef
+\end{leancode}
+
+Both sides are undefined, by \texttt{(doubleAll.u)} and \texttt{(sum.u)}, and \texttt{simp} finishes, since a function mapped over \texttt{none} gives \texttt{none}.
+
+The \texttt{cons} case is the induction step from Chapter 9, but now the arithmetic is inside \texttt{\textless{}\$\textgreater{}}. After \texttt{simp~only}, which uses the definitions, the hypothesis, and the library fact \texttt{Functor.map\_map} that mapping twice is mapping the composition, the goal is
+
+\begin{leancode}
+⊢ (fun a => 2 * x + 2 * a) <$> psum xs =
+  (fun a => 2 * (x + a)) <$> psum xs
+\end{leancode}
+
+The two sides map different functions over the same \texttt{psum~xs}, so it is enough to show that the functions are equal. \texttt{congr~1} does this: it reduces an equation between two applications of the same function to equations between their arguments, here between the two mapped functions. \texttt{funext~y} then turns the equation between functions into an equation between their values at \texttt{y}, which \texttt{omega} proves:
+
+\begin{leancode}
+⊢ 2 * x + 2 * y = 2 * (x + y)
+\end{leancode}
+
+\subsection{\texorpdfstring{\texttt{reverse} and \texttt{++}: a result that fails}{reverse and ++: a result that fails}}\label{lean-reverse-and--a-result-that-fails}
+
+Not every result about finite lists holds for fp-lists. The definitions of \texttt{++} and \texttt{reverse} get an \texttt{undef} equation each, and \texttt{++} pattern matches on its first argument, so \texttt{undef~++~ys} is \texttt{undef} whatever \texttt{ys} is:
+
+\begin{leancode}
+def app : PList α → PList α → PList α
+  | nil,       ys => ys                   -- (++.1)
+  | undef,     _  => undef                -- (++.u)
+  | cons x xs, ys => cons x (app xs ys)   -- (++.2)
+
+def rev : PList α → PList α
+  | nil       => nil                      -- (reverse.1)
+  | undef     => undef                    -- (reverse.u)
+  | cons x xs => app (rev xs) (single x)  -- (reverse.2)
+\end{leancode}
+
+Here \texttt{single~x} is \texttt{cons~x~nil}, the list \texttt{{[}x{]}}. The book takes \texttt{xs} to be \texttt{undef} and \texttt{ys} to be \texttt{{[}2,3{]}} in \texttt{(reverse++)}. The left-hand side is undefined, but the right-hand side is the partial list \texttt{3:2:undef}. In Lean, each calculation is an \texttt{example}, a theorem without a name:
+
+\begin{leancode}
+example : rev (app undef (cons 2 (cons 3 nil))) = undef := by
+  simp [app, rev]
+
+example : app (rev (cons 2 (cons 3 nil))) (rev undef) =
+    cons 3 (cons 2 undef) := by
+  simp [app, rev, single]
+\end{leancode}
+
+Then we can prove that \texttt{(reverse++)} does \emph{not} hold for all fp-lists:
+
+\begin{leancode}
+theorem reverse_append_fails :
+    ¬ ∀ xs ys : PList Int, rev (app xs ys) = app (rev ys) (rev xs) := by
+  intro h
+  have := h undef (cons 2 (cons 3 nil))
+  simp [app, rev, single] at this
+\end{leancode}
+
+\texttt{¬~P} means \texttt{P~→~False}, so \texttt{intro~h} assumes the statement, as \texttt{h}, and leaves \texttt{False} to prove. \texttt{h} is a theorem with parameters \texttt{xs} and \texttt{ys}, so it can be applied to the counterexample, and \texttt{have} names the result \texttt{this}:
+
+\begin{leancode}
+h : ∀ (xs ys : PList Int), rev (app xs ys) = app (rev ys) (rev xs)
+this : rev (app undef (cons 2 (cons 3 nil))) =
+  app (rev (cons 2 (cons 3 nil))) (rev undef)
+⊢ False
+\end{leancode}
+
+\texttt{simp~…~at~this} works out both sides of \texttt{this}, which gives \texttt{undef\ =\ cons\ 3\ (cons\ 2\ undef)}. Different constructors of an \texttt{inductive} type are never equal, and \texttt{simp} knows this, so \texttt{this} becomes \texttt{False}, which proves the goal.
+
+\subsection{\texorpdfstring{\texttt{map} and composition for fp-lists}{map and composition for fp-lists}}\label{lean-map-and-composition-for-fp-lists}
+
+Chapter 11's \texttt{map\_comp} does hold for fp-lists. The proof is the one from Chapter 11, with one more base case, which holds because \texttt{pmap~f~undef} is \texttt{undef}:
+
+\begin{leancode}
+theorem map_comp (f : β → γ) (g : α → β) (xs : PList α) :
+    (pmap f ∘' pmap g) xs = pmap (f ∘' g) xs := by
+  induction xs with
+  | nil => simp [pmap, comp]
+  | undef => simp [pmap, comp]
+  | cons x xs hyp =>
+      simp only [comp] at hyp
+      simp [pmap, comp, hyp]
+\end{leancode}
+
+The statement has its two sides the other way round from Chapter 11's, with the composition \texttt{pmap~f~∘\textquotesingle{}~pmap~g} on the left. As for \texttt{filter\_map} in Chapter 11, \texttt{simp\ only\ {[}comp{]}\ at\ hyp} unfolds the composition in the hypothesis so that \texttt{simp} can use it. Extensionality then gives the equation between functions, \texttt{pmap\ f\ ∘\textquotesingle{}\ pmap\ g\ =\ pmap\ (f\ ∘\textquotesingle{}\ g)}, as \texttt{map\_comp\_fun}.
+
+The book goes further: an equation that holds for all fp-lists holds for all their approximations to infinite lists, and so for infinite lists too. That step needs infinite lists, which \texttt{PList} doesn't contain, so in Lean the result is about fp-lists only.
+
+\section{Infinite lists: an overview}\label{lean-infinite-lists-an-overview}
+
+The book's treatment of infinite lists rests on approximation. The partial lists \texttt{undef}, \texttt{a0:undef}, \texttt{a0:a1:undef}, \ldots{} approximate the infinite list \texttt{{[}a0,a1,a2,…{]}}, and two lists are equal if all their approximations are equal. For infinite lists this becomes a simpler principle: two infinite lists \texttt{xs} and \texttt{ys} are equal if \texttt{xs!!n~=~ys!!n} for every \texttt{n}. The book uses it to prove that two definitions of the list of factorials give the same list:
+
+\begin{leancode}
+facMap = map fac [0 .. ]
+facs   = 1 : zipWith (*) [1 .. ] facs
+\end{leancode}
+
+There are two separate problems in carrying this over to Lean. The first is that no \texttt{inductive} type contains an infinite list, so infinite lists need a type of their own. The second is that Lean doesn't accept a definition like \texttt{facs}, which refers to itself without any argument getting smaller: it can't show that the definition terminates, and indeed, evaluated strictly, it wouldn't. There are several ways of addressing these problems, which differ in how faithfully they model Haskell, and in how much work they take.
+
+\subsection{Streams}\label{lean-streams}
+
+The simplest approach models only the infinite lists. A \emph{stream} has a head and a tail, but no \texttt{{[}{]}} and no \texttt{undef}. The tail of a stream is always another stream, so every stream is infinite. One way to build streams is as functions from \texttt{Nat}, so that a stream \texttt{s} is given by its elements \texttt{s~0}, \texttt{s~1}, \texttt{s~2}, \ldots{} . This is how the project's own \href{https://github.com/simonjohnthompson/haskellcraft/blob/main/Lean/HaskellCraft/Streams.lean}{\texttt{Streams.lean}} works, and Mathlib, Lean's mathematical library, has a type \texttt{Stream\textquotesingle{}} built in the same way.
+
+Streams come with two principles that take the place of recursion and induction:
+
+\begin{itemize}
+\tightlist
+\item
+  \textbf{Corecursion} defines a stream by saying how to produce its head, and the seed from which to produce its tail, as \texttt{unfoldr} does for Haskell lists. This is how \texttt{facs} is defined in \texttt{Streams.lean}. The book's equation \texttt{facs\ =\ 1\ :\ zipWith\ (*)\ {[}1\ ..{]}\ facs} is not the definition, but a theorem about it, \texttt{facs\_eq}.
+\item
+  \textbf{Coinduction} proves that two streams are equal by showing that they are \emph{bisimilar}: their heads are equal, and their tails are bisimilar. This plays the part of the book's approximation principle. The book's principle of infinite list equality, \texttt{xs!!n~=~ys!!n} for every \texttt{n}, is then a theorem, proved by coinduction.
+\end{itemize}
+
+With these, the book's proof that \texttt{facMap!!n~=~facs!!n} carries over step by step, as an induction on \texttt{n} (\texttt{facMap\_nth} in \texttt{Streams.lean}), and so \texttt{facMap~=~facs}. Streams are simple and need no library, but they model only one kind of list. Finite and partial lists are in a different type, \texttt{PList}, so a theorem about all lists, as the book proves in the end, can't even be stated.
+
+\subsection{Lazy sequences}\label{lean-lazy-sequences}
+
+Mathlib also has types that combine the finite and the infinite. A value of \texttt{Seq~α} is a sequence that may be finite or infinite. \texttt{WSeq~α}, for ``weak sequence'', also allows a sequence to take an unbounded time to produce its next element, or never produce it at all. A \texttt{WSeq} can therefore be finite, partial, or infinite, as a Haskell list can, and it is the closest of Mathlib's types to Haskell's lazy lists. A companion type, \texttt{Computation~α}, models a single computation that may or may not finish with a value, which is the role of \texttt{undef} at other types. Equality of these sequences is again a matter of coinduction, and \texttt{WSeq.take} gives the finite approximations that the book uses.
+
+The cost is complexity. These types are built on streams, with extra machinery to keep track of which positions have produced an element, and proofs about them are harder to follow than the book's. Using them would also bring in Mathlib, which this project avoids so as to stay small and self-contained.
+
+\subsection{Domain theory}\label{lean-domain-theory}
+
+The most faithful approach is the one behind the book's own explanation: \emph{domain theory}. Here every type is ordered by how much it is defined, with the undefined value at the bottom: \texttt{undef} is less defined than \texttt{2:undef}, which is less defined than \texttt{2:3:undef}, and so on. An infinite list is the limit of its approximations. A recursive definition such as \texttt{facs} means the \emph{least fixed point} of its defining equation: the limit of the approximations \texttt{undef}, \texttt{1:undef}, \texttt{1:1:undef}, \ldots{} that unfolding the equation produces. This gives a meaning to every Haskell definition, terminating or not, and explains why a result proved for all approximations holds for the limit.
+
+Mathlib contains the basic theory: \texttt{OmegaCompletePartialOrder} for ordered types in which increasing sequences of approximations have limits, and \texttt{LawfulFix} for least fixed points. \texttt{Part~α} models a single value that may be undefined. But building a model of Haskell from these is a substantial project. The most complete example of it is in another proof assistant: HOLCF, in Isabelle, which develops domain theory far enough to verify Haskell-like programs, including lazy lists. It descends from the LCF system of Paulson's \emph{Logic and Computation}, which the book recommends for further reading.
+
+\subsection{Avoiding the problem}\label{lean-avoiding-the-problem}
+
+At the other extreme, a tool can avoid modelling laziness altogether. The hs-to-coq project translates Haskell programs into the Rocq proof assistant. It takes the part of a program that is total and finite, and treats anything else, such as \texttt{error} or recursion it can't show to terminate, as an assumption to be checked by hand. This is close to what Chapters 9, 11 and 14 do here, where only finite, defined values are considered.
+
+\subsection{Comparing the approaches}\label{lean-comparing-the-approaches}
+
+{\def\LTcaptype{none} % do not increment counter
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.2500}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.2500}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.2500}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.2500}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Approach
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+What it models
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+In Lean
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Cost
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+\texttt{PList} & Finite and partial lists & \texttt{Chapter17.lean} & Low; no infinite lists \\
+Streams & Infinite lists & \texttt{Streams.lean}, Mathlib's \texttt{Stream\textquotesingle{}} & Low; no finite or partial lists \\
+Lazy sequences & Finite, partial and infinite lists & Mathlib's \texttt{Seq}, \texttt{WSeq}, \texttt{Computation} & Medium; needs Mathlib \\
+Domain theory & Every type, with undefined values and limits & Mathlib's \texttt{OmegaCompletePartialOrder}, \texttt{LawfulFix}, \texttt{Part} & High; a project in itself \\
+\end{longtable}
+}
+
+This companion takes the first two routes, one for each half of the book's section. What it doesn't do is combine them, treating an infinite list as the limit of its partial approximations, so that a result proved for fp-lists carries over to infinite lists. That is the step that needs lazy sequences or domain theory.
+
+\section{What's new in Chapter 17}\label{lean-whats-new-in-chapter-17}
+
+\begin{itemize}
+\tightlist
+\item
+  \textbf{Modelling}: a new \texttt{inductive} type, \texttt{PList}, represents values that Lean's own types don't have. Its extra constructor \texttt{undef} gives the extra base case in induction.
+\item
+  \textbf{\texttt{Option}} represents a value that may be undefined, with \texttt{none} for undefined, and \textbf{\texttt{\textless{}\$\textgreater{}}} applies a function inside it, like Haskell's \texttt{fmap}.
+\item
+  \textbf{\texttt{congr~1}} reduces an equation between two applications to equations between their arguments.
+\item
+  \textbf{\texttt{example}} states and proves a result without naming it.
+\item
+  \textbf{\texttt{¬~P}} means \texttt{P~→~False}. A universal statement is refuted by assuming it with \texttt{intro}, applying it to a counterexample with \textbf{\texttt{have}}, and deriving \texttt{False}.
+\item
+  \textbf{\texttt{simp~…~at~h}} simplifies a hypothesis. \textbf{Different constructors are never equal}, and \texttt{simp} uses this to finish.
+\item
+  \textbf{Infinite lists} can be modelled as streams, defined by corecursion and compared by coinduction, as in \texttt{Streams.lean}. Lazy sequences and domain theory model more of Haskell, at a higher cost.
+\end{itemize}
+
+\chapter{Working with an AI assistant}\label{lean-working-with-an-ai-assistant}
+
+The Lean files that go with this companion were written with the help of an AI assistant, Claude. It was given the chapters of the book and asked to translate their definitions, theorems and proofs into Lean. The results were then read, checked and revised by hand, and they went on being revised as this companion was written: some proofs were simplified, and some definitions laid out more clearly. Many readers will also be working with an AI assistant, so this section is about using one well: how to check what it produces, and how to learn from it without letting it do all the work.
+
+\section{What Lean checks, and what it doesn't}\label{lean-what-lean-checks-and-what-it-doesnt}
+
+When Lean accepts a proof, the theorem is proved, whoever or whatever wrote the proof. That is what makes AI assistants and proof assistants such a strong combination. An AI can produce proofs quickly, but its proofs can be wrong; Lean's automation finds only simple proofs, but Lean can check any proof. A striking example came in November 2026. Levent Alpöge, a mathematician working with Claude, released a proof of the Riemann hypothesis, a problem that had been open since 1859. The proof was written in Lean, and on 21 November the Lean FRO and the Mathlib Initiative announced that they had checked it. Nobody had to trust the AI, or read the very long proof, to be confident that it was correct. But being checked is not the same as being understood. At the time of writing, in December 2026, the first accounts of the proof written for human readers are appearing, but mathematicians are still working through why it works.
+
+Lean checks that the proof proves the theorem as stated. It does not check that the statement says what you meant. So the parts of AI-written Lean that need a human reader are the parts that Lean takes on trust: the statements, the definitions, and anything that stands in for a proof. The checks used for the Riemann hypothesis proof were of just this kind: that the statement was the standard one, from Mathlib, that nothing in it had been redefined, and that the proof used no assumptions beyond Lean's standard ones. Here is how to make the same checks on a small scale.
+
+\begin{itemize}
+\item
+  \textbf{Read the statement.} Compare each theorem with the book's. Is it the same result, or has it become a special case, or gained an extra hypothesis? A hypothesis that can never hold makes a theorem useless, because anything follows from it. This ``theorem'' is accepted by Lean:
+
+\begin{leancode}
+theorem rev_id (xs : List Int) (h : myLength xs < 0) :
+    myReverse xs = xs := by
+  omega
+\end{leancode}
+
+  No list has a length less than \texttt{0}, so \texttt{omega} proves the goal from the contradictory hypothesis \texttt{h}, and the theorem says nothing about reversing lists.
+\item
+  \textbf{Read the definitions.} A theorem about \texttt{myReverse} is only as good as the definition of \texttt{myReverse}. Check that each function is the book's, and test it with \texttt{\#eval} on the examples the book gives. An assistant that has trouble with a proof may change a definition to make the proof easier, or use a library function, which brings library lemmas with it; that is why this project defines its own \texttt{myMap}, \texttt{+++} and so on.
+\item
+  \textbf{Look for anything unproved.} Lean warns about a \texttt{sorry}, but only in the theorem that contains it. A theorem that \emph{uses} one proved with \texttt{sorry} gets no warning. \texttt{\#print~axioms} shows everything a theorem depends on:
+
+\begin{leancode}
+'Chapter9.sum_doubleAll' depends on axioms: [propext, Quot.sound]
+'main' depends on axioms: [propext, sorryAx, Quot.sound]
+\end{leancode}
+
+  \texttt{propext} and \texttt{Quot.sound} are standard axioms of Lean's logic. \texttt{sorryAx} means that there is a \texttt{sorry} somewhere underneath, here in a lemma that \texttt{main} uses. Also look out for \texttt{axiom} declarations, which state a fact without proof, and for \texttt{partial~def}, which can't be reasoned about.
+\item
+  \textbf{Check the whole project.} The editor checks only the file that is open, so run \texttt{lake~build}, which checks every file.
+\end{itemize}
+
+\section{Learning with an assistant}\label{lean-learning-with-an-assistant}
+
+An assistant can produce a complete, checked proof in seconds, and it is easy to accept it and move on. But if it tells you everything, you don't learn anything. The skill this companion is about, seeing how to prove things about programs, comes from finding proofs, not from reading them. Some ways of using an assistant that keep the learning with you:
+
+\begin{itemize}
+\tightlist
+\item
+  \textbf{Find the proof yourself first, on paper}, in the style of the book: write out \texttt{(base)}, \texttt{(ind)} and \texttt{(hyp)}, and see how each side simplifies. Then translate it into Lean.
+\item
+  \textbf{Ask for a hint, not a proof.} Set out the structure of the proof yourself, with \texttt{sorry} for the parts you can't yet do, and ask for help with the next step only.
+\item
+  \textbf{Ask about what you see.} An assistant is good at explaining an error message, a goal in the InfoView, or what a tactic does.
+\item
+  \textbf{Take a proof apart.} If you are given a whole proof, step through it in the InfoView and explain each step to yourself. Then change it and see what happens: take out a lemma, or \texttt{generalizing}, and see where the proof fails.
+\item
+  \textbf{Try the exercises before looking at the answers.} The \texttt{Additional….lean} files contain proofs of the book's exercises. They are most useful once you have tried an exercise yourself.
+\end{itemize}
+
+Remember too that it is only the proofs that Lean checks. An assistant's explanation of a proof is not checked by anyone, and can be wrong even when the proof is right.
+
+\chapter{Getting started with Lean}\label{lean-getting-started-with-lean}
+
+Reading proofs is no substitute for running them: the way to understand a Lean proof is to click through it and watch the goals change in the InfoView. This section explains how to do that, first in a web browser, with nothing to install, and then on your own machine, with the whole project.
+
+\section{In the browser}\label{lean-in-the-browser}
+
+The quickest start is the web editor at \href{https://live.lean-lang.org}{live.lean-lang.org}. Paste in the contents of \href{https://github.com/simonjohnthompson/haskellcraft/blob/main/Lean/HaskellCraft/Chapter9.lean}{\texttt{Chapter9.lean}}, and the proofs are checked as you watch; click inside a proof to see its goals, in the panel on the right. \texttt{Chapter9.lean}, \texttt{Logic.lean} and \texttt{Expr.lean} can be pasted as they are. The other files build on earlier ones: \texttt{Chapter11.lean} starts with \texttt{import\ HaskellCraft.Chapter9}, for instance. To try one of them in the browser, paste in the files it imports first, in order, and leave out the \texttt{import} lines.
+
+The web editor may run a newer version of Lean than the project does, so now and then a name in the library may have changed: Lean's warning messages usually give the new name. And for practice of a different kind, the \href{https://adam.math.hhu.de}{Lean Game Server} has games that teach Lean one tactic at a time, starting with the Natural Number Game.
+
+\section{On your own machine}\label{lean-on-your-own-machine}
+
+To work with the whole project:
+
+\begin{enumerate}
+\def\labelenumi{\arabic{enumi}.}
+\item
+  Install \href{https://code.visualstudio.com}{VS Code} and its \textbf{Lean 4} extension. The extension's setup guide installs Lean itself, using \texttt{elan}, Lean's version manager: the counterpart of \texttt{ghcup} for Haskell.
+\item
+  Clone the book's repository,
+
+\begin{leancode}
+git clone https://github.com/simonjohnthompson/haskellcraft.git
+\end{leancode}
+
+  and open its \texttt{Lean} folder in VS Code (the folder itself, not the whole repository).
+\item
+  In a terminal in that folder, run \texttt{lake~build} once. \texttt{lake} is Lean's build tool, the counterpart of \texttt{cabal}. The first time, it fetches the version of Lean that the project uses, and then it checks every file in the project, which can take a few minutes.
+\end{enumerate}
+
+Then open any of the files in \texttt{HaskellCraft} and click inside a proof. The InfoView opens beside the file, showing the goals at the cursor, as in \hyperref[lean-a-first-example]{A first example}.
+
+\textbf{Typing symbols.} Lean files are full of symbols such as \texttt{→}, \texttt{∀} and \texttt{α}, which aren't on the keyboard. In the editor, and in the web editor too, you type a backslash followed by a short name, which is replaced by the symbol as you carry on typing (a space will do): \texttt{\textbackslash{}to} gives \texttt{→}, \texttt{\textbackslash{}all} gives \texttt{∀}, \texttt{\textbackslash{}ex} gives \texttt{∃} and \texttt{\textbackslash{}a} gives \texttt{α}. Hovering over a symbol in a file shows how to type it. The symbols used in this companion are listed in \hyperref[lean-typing-symbols]{Typing symbols}, in Appendix A.
+
+\section{The project}\label{lean-the-project}
+
+The project is a small Lean library, set up like this:
+
+\begin{itemize}
+\tightlist
+\item
+  \texttt{lean-toolchain} pins the version of Lean, and \texttt{lakefile.toml} describes the project to \texttt{lake}.
+\item
+  The Lean files are in the folder \texttt{HaskellCraft}. A file's module name follows its path, so \texttt{HaskellCraft/Chapter9.lean} is imported as \texttt{import\ HaskellCraft.Chapter9}.
+\item
+  The root file, \texttt{HaskellCraft.lean}, imports all the others, so that \texttt{lake~build} checks them all.
+\end{itemize}
+
+The files themselves are:
+
+{\def\LTcaptype{none} % do not increment counter
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\linewidth - 2\tabcolsep) * \real{0.5000}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 2\tabcolsep) * \real{0.5000}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Files
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Contents
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+\texttt{Chapter9.lean}, \texttt{Chapter11.lean}, \texttt{Chapter14.lean}, \texttt{Chapter17.lean} & The proofs in the book's text, as described in this companion \\
+\texttt{Additional….lean} for each chapter & The book's exercises from the same sections, all proved \\
+\texttt{Streams.lean}, \texttt{AdditionalStreams.lean} & Infinite lists, from Chapter 17; the exercises are left with \texttt{sorry} \\
+\texttt{Logic.lean} & Proofs in Lean's own logic, with exercises left with \texttt{sorry} \\
+\texttt{Expr.lean} & A larger example: expressions, with a parser, an evaluator, a compiler and a simplifier, and proofs that they fit together \\
+\end{longtable}
+}
+
+The \href{https://github.com/simonjohnthompson/haskellcraft/blob/main/Lean/README.md}{README} describes each file in more detail.
+
+\textbf{Versions.} Lean and its library change quickly, and names in the library are sometimes replaced. The old name is kept for a while, but marked as \emph{deprecated}, so that using it gives a warning that names the new one:
+
+\begin{leancode}
+warning: `Nat.toDigits_eq_if` has been deprecated: Use `Nat.toDigits_eq_ite` instead
+\end{leancode}
+
+Pinning the version in \texttt{lean-toolchain} keeps the project working as Lean changes. When a project is moved to a newer version, warnings like this one say what to change.
+
+\textbf{A project of your own.} \texttt{lake~new~myproofs} creates a new project in a folder \texttt{myproofs}, with its own \texttt{lakefile.toml}, a \texttt{lean-toolchain} set to the latest version of Lean, and a first Lean file to start from. (The first time, \texttt{lake} downloads that version of Lean.)
+
+\section{Experimenting}\label{lean-experimenting}
+
+There is no separate prompt in Lean, as there is in GHCi. Instead, \texttt{\#eval} goes in a \texttt{.lean} file, on a line of its own, after the definitions it uses, and its result appears in the InfoView when the cursor is on that line. To experiment without changing the project's files, make a scratch file in the \texttt{Lean} folder that imports the file you want, for example
+
+\begin{leancode}
+import HaskellCraft.Chapter9
+open Chapter9
+
+#eval mySum (doubleAll [1, 2, 3])
+\end{leancode}
+
+The \texttt{open} line lets you use the names in the file without the prefix \texttt{Chapter9.}. Because the scratch file isn't imported by \texttt{HaskellCraft.lean}, \texttt{lake~build} ignores it. From the command line, \texttt{lake\ env\ lean\ Scratch.lean} checks the file and prints the results of its \texttt{\#eval}s.
+
+\texttt{\#check} shows the type of a name or an expression, and \texttt{\#print} shows a definition, as \texttt{\#eval} shows a value:
+
+\begin{leancode}
+#check mySum                    -- Chapter9.mySum : List Int → Int
+#check @List.length_filter_le
+\end{leancode}
+
+The second shows the statement of a library theorem, \texttt{(List.filter\ p\ l).length\ ≤\ l.length}; the \texttt{@} makes it show the implicit arguments too. Hovering over a name in any file shows the same information.
+
+\section{When the editor gets confused}\label{lean-when-the-editor-gets-confused}
+
+The editor checks the file that is open, as you type. While it is working, an orange bar shows beside the lines still being checked; when it has finished, errors are underlined in red. Now and then the red underlines stay even when the file is correct. This happens most often after a change to a file that the open file imports: the editor may report that the imports are out of date. The cure is to restart Lean on the file. Open the command palette (Ctrl+Shift+P, or Cmd+Shift+P on a Mac), search for \textbf{Restart File}, and run it. If that doesn't help, \textbf{Restart Server} restarts Lean for every open file, and running \texttt{lake~build} brings the whole project up to date.
+
+\chapter{Writing proofs in Lean}\label{lean-writing-proofs-in-lean}
+
+The earlier sections followed the book's proofs, one at a time. This section is about writing proofs of your own: how a Lean proof proceeds, how to find one, what the automatic tactics do and don't do, and some facts about propositions, Booleans and equality that come up again and again. Many of the points have appeared already, and the section brings them together.
+
+\section{Goals and hypotheses}\label{lean-goals-and-hypotheses}
+
+At every point in a proof there is a list of hypotheses, the facts that can be used, and a goal, the fact to be proved: in the InfoView, the hypotheses come first and the goal follows \texttt{⊢}. Most tactics work \emph{backwards}, from the goal: they replace it by one or more goals that are simpler to prove. \texttt{induction} and \texttt{cases} replace a goal by one goal for each case, \texttt{funext} replaces an equation between functions by an equation between their values, and \texttt{intro} turns a goal \texttt{p~→~q} into the goal \texttt{q} with \texttt{p} as a new hypothesis. Other tactics work \emph{forwards}, from the hypotheses: \texttt{have} proves a new fact and adds it to the hypotheses, and \texttt{simp~…~at~h} simplifies the hypothesis \texttt{h}. \href{https://github.com/simonjohnthompson/haskellcraft/blob/main/Lean/HaskellCraft/Logic.lean}{\texttt{Logic.lean}} proves that implication is transitive by working backwards with \texttt{apply}. This version uses both directions:
+
+\begin{leancode}
+theorem imp_trans (p q r : Prop) : (p → q) → (q → r) → (p → r) := by
+  intro hpq hqr hp
+  have hq : q := hpq hp
+  exact hqr hq
+\end{leancode}
+
+\texttt{intro} works backwards, taking the three assumptions as hypotheses and leaving the goal \texttt{r}. \texttt{have} works forwards, applying \texttt{hpq} to \texttt{hp} to get a proof of \texttt{q}, and \texttt{exact} finishes, applying \texttt{hqr} to it.
+
+\textbf{Reading the InfoView.} When there is more than one goal, the InfoView lists them all, each with a \emph{case tag} that names it: \texttt{case~nil} and \texttt{case~cons} after \texttt{induction} on a list, \texttt{case~isTrue} and \texttt{case~isFalse} after \texttt{split} on an \texttt{if}. The first goal is the one that the next tactic works on. Some names in the hypotheses may be marked with \texttt{✝}. These are \emph{inaccessible} names, which Lean made up because the proof didn't give names of its own, and the proof can't refer to them. After plain \texttt{induction~xs}, without \texttt{with}, the step case is
+
+\begin{leancode}
+case cons
+head✝ : Int
+tail✝ : List Int
+tail_ih✝ : mySum (doubleAll tail✝) = 2 * mySum tail✝
+⊢ mySum (doubleAll (head✝ :: tail✝)) = 2 * mySum (head✝ :: tail✝)
+\end{leancode}
+
+To use them, give them names: in the \texttt{with} form, \texttt{\textbar{}~cons~x~xs~hyp~=\textgreater{}}, as everywhere in this companion, or with the tactic \texttt{rename\_i~x~xs~hyp}, which names the inaccessible variables in the order in which they appear.
+
+\textbf{Working top-down.} It is rarely possible to write a proof from start to finish. Instead, set out its structure and leave the gaps as \texttt{sorry}, then fill them in one at a time, checking the goal of each gap in the InfoView, as in \hyperref[lean-developing-proofs-step-by-step]{Developing proofs step by step}. For a proof with many cases, a final alternative \texttt{\textbar{}~\_~=\textgreater{}~sorry} covers every case not yet written, so the cases can be done one by one:
+
+\begin{leancode}
+example (xs : List Int) : mySum (doubleAll xs) = 2 * mySum xs := by
+  induction xs with
+  | nil => simp [mySum, doubleAll]
+  | _ => sorry
+\end{leancode}
+
+A \texttt{sorry} on its own line after the alternatives does not work: Lean reports that the alternative \texttt{cons} has not been provided.
+
+\textbf{Reading ``unsolved goals''.} When the tactics run out before the proof is finished, Lean reports the goals that are left, with their hypotheses. Leave \texttt{omega} out of \texttt{sum\_doubleAll} and the error is
+
+\begin{leancode}
+error: unsolved goals
+case cons
+x : Int
+xs : List Int
+hyp : mySum (doubleAll xs) = 2 * mySum xs
+⊢ 2 * x + mySum (doubleAll xs) = 2 * (x + mySum xs)
+\end{leancode}
+
+This is often the most useful message Lean gives. It shows exactly what is still to be proved, here a fact of arithmetic that follows from \texttt{hyp}, and so suggests what the next step should be.
+
+\section{Finding a proof}\label{lean-finding-a-proof}
+
+The advice the book gives about finding proofs applies just as well in Lean.
+
+\begin{itemize}
+\item
+  \textbf{Test before proving.} The book uses QuickCheck to check a property before trying to prove it (see Testing and proof in Chapter 9), since there is no point trying to prove something false. In Lean, \texttt{\#eval} can test a property on as many examples as you care to write:
+
+\begin{leancode}
+#eval [[], [1], [1, 2, 3], [-4, 5, 0]].all
+  (fun xs => mySum (doubleAll xs) == 2 * mySum xs)   -- true
+\end{leancode}
+
+  There are also property-testing libraries for Lean that work like QuickCheck, such as Plausible.
+\item
+  \textbf{Find the proof on paper first}, in the book's style: write out \texttt{(base)}, \texttt{(ind)} and \texttt{(hyp)}, and simplify each side. Then translate it into Lean. If you know which definitions and which facts each step needs, you know what to give to \texttt{simp}.
+\item
+  \textbf{Use lemmas.} When a proof gets stuck on a fact that is true but not obvious, prove the fact separately, as a lemma, and use it. This is how \texttt{reverse\_append} used \texttt{append\_nil} and \texttt{append\_assoc} in \hyperref[lean-reverse-and--using-lemmas]{Chapter 9}. Lemmas are to proofs what auxiliary functions are to programs.
+\item
+  \textbf{Generalise.} When the induction hypothesis is too weak to finish the proof, prove a more general statement, as \texttt{shunt\_shunt\_nil} did for \texttt{rev\_rev} in \hyperref[lean-generalizing-the-proof-goal]{Chapter 9}. This is the proof counterpart of generalising a function, as when \texttt{rev} is defined using \texttt{shunt}, which has an extra argument, the accumulator.
+\item
+  \textbf{Look in the library.} Lean's library contains a great many facts about its own types and functions. The functions in this project are its own, \texttt{myMap} and the rest, so library facts about \texttt{List.map} don't apply to them. But facts about numbers, and about Lean's own types such as \texttt{Option}, do, as \texttt{Int.mul\_zero} did for \texttt{sum\_doubleAll} and \texttt{Functor.map\_map} did in Chapter 17. \texttt{exact?} searches the library for a fact that closes the goal: on the goal \texttt{(xs.filter\ p).length\ ≤\ xs.length} it suggests \texttt{exact\ List.length\_filter\_le\ p\ xs}. Library names follow conventions that make them possible to guess: a name starts with the namespace of the main type or function, and then describes the statement, so \texttt{List.length\_filter\_le} says that the length of a filtered list is less than or equal to the length of the list, and \texttt{Nat.lt\_succ\_iff} that \texttt{a~\textless{}~b~+~1} if and only if \texttt{a~≤~b}.
+\end{itemize}
+
+\section{Automation}\label{lean-automation}
+
+Most of the proofs in this companion are finished by a few automatic tactics. It helps to know what each one does, and what it doesn't.
+
+\begin{itemize}
+\item
+  \textbf{\texttt{simp}} rewrites the goal with equations, left to right, again and again, until none of them applies. \texttt{simp~{[}f{]}} uses the defining equations of \texttt{f}, which Lean names \texttt{f.eq\_1}, \texttt{f.eq\_2} and so on: these are the book's \texttt{(f.1)}, \texttt{(f.2)}, and they are the main link between the book's proofs and the Lean ones. Plain \texttt{simp} also uses a large collection of library lemmas, marked for its use, while \texttt{simp~only~{[}f{]}} uses only the equations given. To see what \texttt{simp} actually used, write \texttt{simp?}, and it suggests the equivalent \texttt{simp~only}. In the base case of \texttt{sum\_doubleAll}, it suggests
+
+\begin{leancode}
+simp only [doubleAll, mySum, Int.mul_zero]
+\end{leancode}
+
+  where \texttt{Int.mul\_zero}, the fact that \texttt{a~*~0~=~0}, comes from the library.
+\item
+  \textbf{\texttt{omega}} proves facts of \emph{linear} arithmetic over \texttt{Int} and \texttt{Nat}: equations and inequalities built from variables, constants, \texttt{+}, \texttt{-} and multiplication by constants. It uses the hypotheses as well as the goal, and it treats anything else, such as \texttt{mySum~xs}, as an unknown number. This is how it can finish the goal above using \texttt{hyp}. It is needed because \texttt{simp} doesn't do this kind of arithmetic: on \texttt{2\ *\ (a\ +\ b)\ =\ 2\ *\ a\ +\ 2\ *\ b}, \texttt{simp} makes no progress. But \texttt{omega} can't do non-linear arithmetic, such as \texttt{(a\ +\ b)\ *\ (a\ +\ b)\ =\ a\ *\ a\ +\ 2\ *\ a\ *\ b\ +\ b\ *\ b}.
+\item
+  \textbf{\texttt{decide}} proves a proposition by computing whether it is true, as in \texttt{2~+~2~≠~5} or \texttt{myLength\ {[}1,\ 2,\ 3{]}\ =\ 3}. It works only when there are no variables, so that there is something to compute.
+\item
+  \textbf{\texttt{grind}} combines many kinds of reasoning, in the style of the automatic provers called SMT solvers: it assumes that the goal is false and looks for a contradiction. It can prove equations in arithmetic, including non-linear ones such as the one \texttt{omega} can't do, though its reasoning about inequalities is linear only. It can also use definitions it is given, so \texttt{grind\ {[}mySum,\ doubleAll{]}} proves both cases of \texttt{sum\_doubleAll}. It is powerful, but when it fails, it is harder to see why than with \texttt{simp}. It is used in \href{https://github.com/simonjohnthompson/haskellcraft/blob/main/Lean/HaskellCraft/AdditionalChapter14.lean}{\texttt{AdditionalChapter14.lean}}.
+\end{itemize}
+
+\subsection{Recipes and chains of equations}\label{lean-recipes-and-chains-of-equations}
+
+Automation makes proofs short, but it hides the steps. The book's proof of \texttt{sum\_doubleAll} simplifies each side of the induction step in a chain of equations, each justified by a definition or the hypothesis, until the two sides meet. The Lean proof is \texttt{simp} and \texttt{omega}. Both are correct, but only the book's shows \emph{why} the result holds.
+
+Lean can also write proofs the book's way, using \texttt{calc} for chains of equations. This version is \texttt{sum\_doubleAll\_book} in \href{https://github.com/simonjohnthompson/haskellcraft/blob/main/Lean/HaskellCraft/Chapter9.lean}{\texttt{Chapter9.lean}}:
+
+\begin{leancode}
+theorem sum_doubleAll_book (xs : List Int) :
+    mySum (doubleAll xs) = 2 * mySum xs := by
+  induction xs with
+  | nil =>
+    have lhs : mySum (doubleAll []) = 0 :=
+      calc mySum (doubleAll [])
+          = mySum [] := by rw [doubleAll.eq_1]
+        _ = 0        := by rw [mySum.eq_1]
+    have rhs : 2 * mySum [] = 0 :=
+      calc 2 * mySum []
+          = 2 * 0 := by rw [mySum.eq_1]
+        _ = 0     := by omega
+    rw [lhs, rhs]
+  | cons x xs hyp =>
+    have lhs : mySum (doubleAll (x :: xs)) = 2 * x + 2 * mySum xs :=
+      calc mySum (doubleAll (x :: xs))
+          = mySum (2 * x :: doubleAll xs) := by rw [doubleAll.eq_2]
+        _ = 2 * x + mySum (doubleAll xs)  := by rw [mySum.eq_2]
+        _ = 2 * x + 2 * mySum xs          := by rw [hyp]
+    have rhs : 2 * mySum (x :: xs) = 2 * x + 2 * mySum xs :=
+      calc 2 * mySum (x :: xs)
+          = 2 * (x + mySum xs)   := by rw [mySum.eq_2]
+        _ = 2 * x + 2 * mySum xs := by omega
+    rw [lhs, rhs]
+\end{leancode}
+
+A \texttt{calc} block starts with an expression, and each line after it gives the next expression in the chain, after \texttt{\_~=}, and a proof that it equals the one before, after \texttt{:=}. Here each step is a single rewrite: with a defining equation, so that \texttt{rw~{[}mySum.eq\_2{]}} is the book's ``by (sum.2)''; with the hypothesis \texttt{hyp}; or by \texttt{omega}, the book's ``by arithmetic''. In each case, \texttt{have} names the chain for each side, \texttt{lhs} and \texttt{rhs}, and \texttt{rw~{[}lhs,~rhs{]}} brings the two sides together, as the book does when it observes that the two chains end at the same expression. Lean checks every step, and every expression in the chain.
+
+The \texttt{calc} proof is several times longer than the \texttt{simp} one, and every expression in it has to be typed out. It is worth writing a proof this way when it is the steps that matter: to understand a proof that \texttt{simp} finishes without explanation, or to present a proof to a reader. For getting proofs done, the short recipe is the practical choice.
+
+\section{Propositions, Booleans and equality}\label{lean-propositions-booleans-and-equality}
+
+Lean distinguishes between two kinds of truth value, and the difference shows up in goals.
+
+\begin{itemize}
+\item
+  \textbf{\texttt{Prop} and \texttt{Bool}.} \texttt{x~=~y} is a proposition, of type \texttt{Prop}, the kind of thing that theorems state and proofs prove. \texttt{x~==~y} is a Boolean, of type \texttt{Bool}, computed by the type's equality test, as in Haskell. When a \texttt{Bool} \texttt{b} is used where a proposition is expected, as in a theorem or an \texttt{if}, Lean reads it as \texttt{b~=~true}. \texttt{simp} turns \texttt{(x~==~y)~=~true} into \texttt{x~=~y}, so after simplification, tests written with \texttt{==} usually appear in goals as \texttt{=}:
+
+\begin{leancode}
+example (x y : Nat) (h : (x == y) = true) : x = y := by
+  simp at h
+  exact h
+\end{leancode}
+
+  This depends on \texttt{==} agreeing with \texttt{=}, which is true for the standard types. For a type of your own, \texttt{deriving~DecidableEq} gives an equality test that agrees with \texttt{=}.
+\item
+  \textbf{\texttt{rfl}} proves an equation whose two sides are the same, and also one whose two sides compute to the same value. \texttt{myLength\ {[}1,\ 2,\ 3{]}\ =\ 3} is proved by \texttt{rfl}, since the left-hand side computes to \texttt{3}. So was the base case of \texttt{append\_nil}, in \hyperref[lean-reverse-and--using-lemmas]{Chapter 9}: \texttt{{[}{]}~+++~{[}{]}} computes to \texttt{{[}{]}} by the first equation of \texttt{+++}.
+\item
+  \textbf{Constructors.} Values built with different constructors of an \texttt{inductive} type are never equal: \texttt{{[}{]}} is never \texttt{x~::~xs}, and \texttt{undef} is never \texttt{cons~x~xs}. And a constructor is \emph{injective}: if \texttt{x~::~xs~=~y~::~ys}, then \texttt{x~=~y} and \texttt{xs~=~ys}. \texttt{simp} knows both facts. On a hypothesis \texttt{h\ :\ x\ ::\ xs\ =\ y\ ::\ ys}, \texttt{simp~at~h} gives \texttt{h~:~x~=~y~∧~xs~=~ys}, and on an equation between different constructors it gives \texttt{False}, which is how \texttt{reverse\_append\_fails} was finished in \hyperref[lean-reverse-and--a-result-that-fails]{Chapter 17}.
+\end{itemize}
+
+\section{What's new: writing proofs}\label{lean-whats-new-writing-proofs}
+
+\begin{itemize}
+\tightlist
+\item
+  \textbf{\texttt{have}} works forwards, adding a new fact to the hypotheses.
+\item
+  \textbf{\texttt{\textbar{}~\_~=\textgreater{}~sorry}} covers all the cases not yet written in an \texttt{induction} or \texttt{cases}.
+\item
+  \textbf{\texttt{simp?}} shows which equations and lemmas \texttt{simp} used.
+\item
+  \textbf{\texttt{decide}} proves a proposition with no variables by computing it.
+\item
+  \textbf{\texttt{grind}} combines many kinds of automatic reasoning.
+\item
+  \textbf{\texttt{calc}} writes a proof as a chain of equations, like the book's, and \textbf{\texttt{f.eq\_1}, \texttt{f.eq\_2}, \ldots{}} are the defining equations of \texttt{f}.
+\end{itemize}
+
+\chapter{Appendix A: From Haskell to Lean}\label{lean-appendix-a-from-haskell-to-lean}
+
+This appendix collects what you need to read the Lean files, and to translate Haskell definitions into Lean yourself. The examples are either from the project's files or in the same style.
+
+\section{At a glance}\label{lean-at-a-glance}
+
+{\def\LTcaptype{none} % do not increment counter
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.3333}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.3333}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.3333}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Haskell
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Lean
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+Type of a definition & \texttt{size~::~Integer} & \texttt{def~size~:~Int~:=~…} \\
+Value definition & \texttt{size~=~12~+~13} & \texttt{def\ size\ :\ Int\ :=\ 12\ +\ 13} \\
+Function with named arguments & \texttt{square~x~=~x~*~x} & \texttt{def\ square\ (x\ :\ Int)\ :\ Int\ :=\ x\ *\ x} \\
+Function type & \texttt{Integer~-\textgreater{}~Integer} & \texttt{Int~→~Int} \\
+Anonymous function & \texttt{\textbackslash{}x~-\textgreater{}~x~+~1} & \texttt{fun~x~=\textgreater{}~x~+~1} \\
+Operator section & \texttt{(+1)}, \texttt{(x~+)} & \texttt{(·~+~1)}, \texttt{(x~+~·)} \\
+Composition & \texttt{f~.~g} & \texttt{f~∘~g} (in this project, \texttt{f~∘\textquotesingle{}~g}) \\
+Empty list, cons & \texttt{{[}{]}}, \texttt{x~:~xs} & \texttt{{[}{]}}, \texttt{x~::~xs} \\
+List literal & \texttt{{[}1,2,3{]}} & \texttt{{[}1,~2,~3{]}} \\
+Join lists & \texttt{xs~++~ys} & \texttt{xs~++~ys} (in this project, \texttt{xs~+++~ys}) \\
+Pair, pair type & \texttt{(x,~y)}, \texttt{(a,~b)} & \texttt{(x,~y)}, \texttt{α~×~β} \\
+Type variable & \texttt{a} & \texttt{α} \\
+Integers, naturals & \texttt{Integer}, \texttt{Int} & \texttt{Int}, \texttt{Nat} \\
+Booleans & \texttt{True}, \texttt{False} & \texttt{true}, \texttt{false} \\
+Optional value & \texttt{Maybe~a}: \texttt{Nothing}, \texttt{Just~x} & \texttt{Option~α}: \texttt{none}, \texttt{some~x} \\
+Equality test & \texttt{x~==~y} & \texttt{x~==~y} (and \texttt{x~=~y} is a proposition) \\
+Conditional & \texttt{if~b~then~e1~else~e2} & \texttt{if~b~then~e1~else~e2} \\
+Local definitions & \texttt{where}, \texttt{let} & \texttt{where}, \texttt{let} \\
+New data type & \texttt{data} & \texttt{inductive} \\
+Type class constraint & \texttt{Eq~a~=\textgreater{}} & \texttt{{[}BEq~α{]}} \\
+Comments & \texttt{-\/-}, \texttt{\{-~…~-\}} & \texttt{-\/-}, \texttt{/-~…~-/}, and \texttt{/-\/-~…~-/} for documentation \\
+Interpreter & \texttt{ghci\textgreater{}~e} & \texttt{\#eval~e}, in the file \\
+\end{longtable}
+}
+
+\section{Writing definitions}\label{lean-writing-definitions}
+
+\textbf{\texttt{:=} and \texttt{=}.} A definition uses \texttt{:=}, read as ``is defined to be''. Lean keeps \texttt{=} for equality as a proposition, the kind of statement theorems make, and \texttt{==} for the Boolean test, as in Haskell. The type follows the name and any named arguments, before the \texttt{:=}:
+
+\begin{leancode}
+def size : Int := 12 + 13
+
+def square (x : Int) : Int := x * x
+\end{leancode}
+
+\textbf{Pattern matching.} A definition by pattern matching has no \texttt{:=}. Each equation starts with \texttt{\textbar{}}, and its right-hand side follows \texttt{=\textgreater{}}:
+
+\begin{leancode}
+def mySum : List Int → Int
+  | []      => 0                     -- (sum.1)
+  | x :: xs => x + mySum xs          -- (sum.2)
+\end{leancode}
+
+When a function matches on more than one argument, the patterns are separated by commas, where Haskell separates them with spaces:
+
+\begin{leancode}
+def myAppend : List α → List α → List α
+  | [],      zs => zs                  -- (++.1)
+  | w :: ws, zs => w :: myAppend ws zs -- (++.2)
+\end{leancode}
+
+\textbf{Fixed parameters.} Only the arguments whose types come after the colon are matched. In
+
+\begin{leancode}
+def myMap (f : α → β) : List α → List β
+  | []      => []                 -- (map.1)
+  | x :: xs => f x :: myMap f xs  -- (map.2)
+\end{leancode}
+
+\texttt{f} is named before the colon, so it is a fixed parameter: the equations match only on the list, and \texttt{f} is available in all of them.
+
+\textbf{Guards.} Lean has no guards. A definition with guards becomes an \texttt{if}:
+
+\begin{leancode}
+max :: Integer -> Integer -> Integer
+max x y
+  | x >= y    = x
+  | otherwise = y
+\end{leancode}
+
+\begin{leancode}
+def myMax (x y : Int) : Int :=
+  if x ≥ y then x else y
+\end{leancode}
+
+More than two guards become a chain of \texttt{if\ …\ then\ …\ else\ if\ …}.
+
+\textbf{Local definitions.} \texttt{let} works as in Haskell, and a \texttt{where} clause can define local functions after the body:
+
+\begin{leancode}
+def sumSquares (n m : Int) : Int :=
+  let sqN := n * n
+  let sqM := m * m
+  sqN + sqM
+
+def sumSquares' (n m : Int) : Int := sq n + sq m
+where
+  sq (x : Int) : Int := x * x
+\end{leancode}
+
+\textbf{Totality.} Every function must be defined on all its inputs and must terminate, and Lean checks this when it accepts a definition. What to do when it doesn't is the subject of \hyperref[lean-when-lean-wont-accept-a-definition]{When Lean won't accept a definition}.
+
+\section{When Lean won't accept a definition}\label{lean-when-lean-wont-accept-a-definition}
+
+Haskell accepts any definition that is correctly typed. Lean also insists that every function is total: defined on every input, and terminating on every input. The reason is explained in \hyperref[lean-why-lean-works-this-way]{Why Lean works this way}. So a definition that translates line for line from Haskell may still be rejected. There are two ways this can happen.
+
+\textbf{Missing cases.} If a definition by pattern matching leaves out a case, Lean reports the missing patterns, as in \texttt{Missing~cases:~{[}{]}}. Sometimes the case was forgotten, and it is enough to add it. Sometimes the Haskell function really is partial, as \texttt{head} is, giving an error on \texttt{{[}{]}}. Then the Lean version has to say what happens in that case: it can return an \texttt{Option}, with \texttt{none} for the missing case, or the function can take a default value as an extra argument.
+
+\textbf{Termination.} Lean has to be able to see that every recursion stops. Definitions fall into three groups, according to the arguments of their recursive calls.
+
+\begin{enumerate}
+\def\labelenumi{\arabic{enumi}.}
+\tightlist
+\item
+  \textbf{Structural recursion.} Each recursive call is on a part of the input, given a name by a pattern: \texttt{xs} in \texttt{x~::~xs}, \texttt{n} in \texttt{n~+~1}, or the subtrees in \texttt{node~x~t1~t2}. This is a check on the text of the program, and Lean makes it without being told anything more. Most of the functions in Chapters 9 to 14 are like this.
+\item
+  \textbf{Recursion with a measure.} The argument of a recursive call is not a part of the input, but it is built from parts of it, either with constructors or with functions that are already defined. Then we have to give a \emph{measure}, a number that goes down at each recursive call, using \texttt{termination\_by}, and sometimes a proof that it does go down, using \texttt{decreasing\_by}. \texttt{assoc} in \hyperref[lean-other-forms-of-proof-assoc]{Chapter 14} is an example, and so is \texttt{fact} with the test \texttt{n~≤~0}, in \hyperref[lean-every-function-must-be-total]{Why Lean works this way}.
+\item
+  \textbf{Nested recursion.} The argument of a recursive call depends on the \emph{result} of an earlier recursive call. Showing that it is smaller then needs a fact about the function being defined, and Lean can't use that while the function is still being defined.
+\end{enumerate}
+
+Quicksort is a good example of the second group. The book defines it like this:
+
+\begin{leancode}
+qSort []     = []
+qSort (x:xs) = qSort [z|z<-xs,z<=x] ++ [x] ++ qSort [z|z<-xs,z>x]
+\end{leancode}
+
+The recursive calls are on lists that are not parts of \texttt{x:xs}, but are got from \texttt{xs} by filtering, so Lean can't see that they are shorter. We take the length of the list as the measure, and prove the one fact needed about filtering: it never makes a list longer. Using the project's own \texttt{myFilter}, from Chapter 11, the lemma is
+
+\begin{leancode}
+theorem length_filter (p : α → Bool) (xs : List α) :
+    (myFilter p xs).length ≤ xs.length := by
+  induction xs with
+  | nil => simp [myFilter]
+  | cons x xs hyp =>
+      simp only [myFilter]
+      split <;> simp <;> omega
+\end{leancode}
+
+and the definition of quicksort is
+
+\begin{leancode}
+def qSort : List Int → List Int
+  | []      => []
+  | x :: xs =>
+      qSort (myFilter (· ≤ x) xs) ++ [x] ++ qSort (myFilter (· > x) xs)
+termination_by xs => xs.length
+decreasing_by all_goals simp [Nat.lt_succ_iff, length_filter]
+\end{leancode}
+
+\texttt{termination\_by\ xs\ =\textgreater{}\ xs.length} gives the measure. Lean is then left with one goal for each recursive call, saying that the argument is shorter than \texttt{x~::~xs}. The first is
+
+\begin{leancode}
+⊢ (myFilter (fun x_1 => decide (x_1 ≤ x)) xs).length < xs.length + 1
+\end{leancode}
+
+and \texttt{decreasing\_by} proves both, using \texttt{length\_filter} and the fact \texttt{Nat.lt\_succ\_iff}, that \texttt{a~\textless{}~b~+~1} is the same as \texttt{a~≤~b}. Now \texttt{\#eval\ qSort\ {[}3,\ 1,\ 4,\ 1,\ 5,\ 9,\ 2,\ 6{]}} gives \texttt{{[}1,\ 1,\ 2,\ 3,\ 4,\ 5,\ 6,\ 9{]}}. (Lean's own \texttt{List.filter} works too, but Lean changes calls to it internally when it checks termination, which makes the goals harder to read.) The lemma is about \texttt{myFilter}, which was defined earlier, so it can be proved first and then used. That is what makes this the second group and not the third.
+
+The third group is rarer, and harder. The classic example is McCarthy's 91 function, \texttt{f\ n\ =\ if\ n\ \textgreater{}\ 100\ then\ n\ -\ 10\ else\ f\ (f\ (n\ +\ 11))}, where the outer call's argument is the result of the inner call. In \href{https://github.com/simonjohnthompson/haskellcraft/blob/main/Lean/HaskellCraft/Expr.lean}{\texttt{Expr.lean}}, both the simplifier and the parser are like this: for example, the parser calls itself on the text left over from an earlier call, which is shorter only because of what that earlier call did. The fact needed, that parsing never leaves more text than it was given, is built into the definition itself. The function returns its result together with a proof of the fact, using a \emph{subtype}: a value of \texttt{\{x~:~α~//~P~x\}} is a value \texttt{x} of type \texttt{α} together with a proof of \texttt{P~x}.
+
+There are other ways round a definition that Lean won't accept. One is \emph{fuel}: an extra \texttt{Nat} argument that goes down by one at each call, which makes the recursion structural; the price is that every theorem about the function needs a proof that there was enough fuel. Another is a different algorithm whose recursion is simpler. The last resort is \texttt{partial~def}, which Lean accepts without a termination proof, but then nothing can be proved about the function.
+
+\section{Types}\label{lean-types}
+
+\textbf{Type variables} are written with Greek letters, \texttt{α}, \texttt{β}, \texttt{γ}, by convention. They don't have to be declared: in \texttt{def\ myLength\ :\ List\ α\ →\ Nat}, Lean adds \texttt{α} as an \emph{implicit} argument, which it works out from the list it is given. It can also be declared explicitly, in braces:
+
+\begin{leancode}
+def myLength' {α : Type} : List α → Nat
+  | []      => 0
+  | _ :: zs => 1 + myLength' zs
+\end{leancode}
+
+\textbf{Type classes} work much as in Haskell. A constraint such as \texttt{Eq~a~=\textgreater{}} becomes an argument in square brackets, here \texttt{{[}BEq~α{]}}, which says that \texttt{α} has a Boolean equality \texttt{==}:
+
+\begin{leancode}
+def myElem [BEq α] (x : α) : List α → Bool
+  | []      => false
+  | y :: ys => x == y || myElem x ys
+\end{leancode}
+
+\textbf{Data types} are defined with \texttt{inductive}, giving the type of each constructor. Constructors with no arguments can go on one line:
+
+\begin{leancode}
+inductive Season where
+  | spring | summer | autumn | winter
+  deriving Repr, DecidableEq
+\end{leancode}
+
+\texttt{deriving} works like Haskell's: \texttt{Repr} lets \texttt{\#eval} print values of the type, like \texttt{Show}, and \texttt{DecidableEq} gives an equality test, like \texttt{Eq}. The constructors' full names are \texttt{Season.spring} and so on. After \texttt{open~Season}, the short names \texttt{spring} and so on can be used, as in the \hyperref[lean-trees]{Chapter 14 section}.
+
+\textbf{Namespaces.} Each file in the project puts its definitions in a namespace, as in
+
+\begin{leancode}
+namespace Chapter9
+…
+end Chapter9
+\end{leancode}
+
+so that the full name of \texttt{mySum} is \texttt{Chapter9.mySum}. Another file can refer to it by its full name, or by its short name after \texttt{open~Chapter9}. Namespaces let the files reuse names, such as \texttt{doubleAll}, which is defined on \texttt{List} in \texttt{Chapter9.lean} and on \texttt{PList} in \texttt{Chapter17.lean}.
+
+\section{Operators}\label{lean-operators}
+
+An operator is declared with its associativity and precedence, and the function it stands for:
+
+\begin{leancode}
+infixr:65 " +++ " => myAppend
+\end{leancode}
+
+\texttt{infixr} makes \texttt{+++} associate to the right, as Haskell's \texttt{++} does; Lean's own \texttt{++} associates to the left. Precedences in Lean are on a larger scale than Haskell's 0 to 9: \texttt{+} and \texttt{++} have precedence 65, \texttt{*} has 70, and \texttt{::} has 67. They can differ from Haskell's in ways that matter. In Haskell, \texttt{:} and \texttt{++} have the same precedence, and associate to the right, so \texttt{w~:~xs~++~ys} means \texttt{w~:~(xs~++~ys)}. In Lean, \texttt{::} has precedence 67, so it binds more tightly than our \texttt{+++}, at 65, and \texttt{w~::~xs~+++~ys} means \texttt{(w~::~xs)~+++~ys}. The two have the same value, but they are different terms, and a proof has to deal with the term actually written.
+
+When in doubt, \texttt{set\_option\ pp.parens\ true} makes Lean show all the brackets in what it prints:
+
+\begin{leancode}
+set_option pp.parens true in
+#check fun (w : Nat) (xs ys : List Nat) => w :: xs +++ ys
+\end{leancode}
+
+\begin{leancode}
+fun w xs ys => ((w :: xs) +++ ys) : Nat → ((List Nat) → ((List Nat) → (List Nat)))
+\end{leancode}
+
+\section{Numbers, characters and strings}\label{lean-numbers-characters-and-strings}
+
+\textbf{\texttt{Int} and \texttt{Nat}.} \texttt{Int} is Haskell's \texttt{Integer}: integers of any size. \texttt{Nat} is the natural numbers, \texttt{0}, \texttt{1}, \texttt{2}, \ldots, and is the type of results such as lengths. Subtraction on \texttt{Nat} stops at \texttt{0}, so \texttt{(3~-~5~:~Nat)} is \texttt{0}, while \texttt{(3~-~5~:~Int)} is \texttt{-2}. This is a common source of surprises in proofs, though \texttt{omega} knows about it.
+
+\textbf{Patterns on \texttt{Nat}.} A function on natural numbers matches on \texttt{0} and \texttt{n~+~1}, where a Haskell definition often has a case for \texttt{n} and uses \texttt{n~-~1} in its body:
+
+\begin{leancode}
+def fac : Nat → Nat
+  | 0     => 1                            -- (fac.1)
+  | n + 1 => (n + 1) * fac n              -- (fac.2)
+\end{leancode}
+
+This is structural recursion, since \texttt{n} is a part of \texttt{n~+~1}, so Lean accepts it without further argument.
+
+\textbf{Floating point.} \texttt{Float} is machine floating point, as in Haskell. It has no useful algebraic laws (addition isn't even associative), so nothing much can be proved about it, and definitions using it are changed when they are translated. In \texttt{AdditionalChapter14.lean}, for example, the areas of shapes are calculated over any ordered field, in place of \texttt{Float}.
+
+\textbf{Strings.} In Haskell, \texttt{String} is \texttt{{[}Char{]}}. In Lean, \texttt{String} is a type of its own, with its own \texttt{++}. \texttt{s.toList} gives the list of characters, so \texttt{"abc".toList} is \texttt{{[}\textquotesingle{}a\textquotesingle{},~\textquotesingle{}b\textquotesingle{},~\textquotesingle{}c\textquotesingle{}{]}}, and the library lemma \texttt{String.toList\_append} says that \texttt{(s\ ++\ t).toList\ =\ s.toList\ ++\ t.toList}.
+
+\section{Evaluation order}\label{lean-evaluation-order}
+
+Lean evaluates strictly and Haskell lazily. As the \hyperref[lean-laziness-and-proof-chapter-17]{Chapter 17 section} explains, this doesn't affect the translation of definitions: the functions are pure, so if two orders of evaluation both give a value, it is the same value, and in Lean every function is total, so every order gives a value. Two further points are worth knowing about the Haskell side.
+
+\textbf{Whether, not which.} Haskell is pure but not total, so the order of evaluation can change \emph{whether} an expression has a value, but not \emph{which} value it has. The book's example, from Chapter 17, is \texttt{const~17~undef}. Lazy evaluation never looks at the second argument of \texttt{const}, and gives \texttt{17}; strict evaluation evaluates \texttt{undef} first, and never finishes. Lazy evaluation is the safest order: if any order of evaluation gives a value, lazy evaluation does too. (This is the \emph{standardisation theorem} of the lambda calculus.) In Lean the question doesn't arise, since every function is total.
+
+\textbf{Where evaluation shows through.} Two features of Haskell can tell apart things that the equations say are the same. \texttt{unsafePerformIO} runs input/output inside an ordinary expression, so that the effects happen when, and whether, the expression is evaluated, and replacing equals by equals is no longer safe. And \texttt{seq} evaluates its first argument before returning its second. A function written as \texttt{\textbackslash{}x~-\textgreater{}~…} counts as evaluated already, so \texttt{seq\ (\textbackslash{}x\ -\textgreater{}\ undefined\ x)\ ()} gives \texttt{()}, but \texttt{seq~undefined~()} is undefined. The two functions give the same result on every argument, but \texttt{seq} distinguishes them, so extensionality, as the book states it in Chapter 11, holds only for defined functions. Lean has escape hatches too, such as \texttt{unsafe} definitions, \texttt{implemented\_by}, which replaces the code that is run, and \texttt{IO}, but they affect only the compiled code that runs when you use \texttt{\#eval}, never what can be proved.
+
+\section{Typing symbols}\label{lean-typing-symbols}
+
+Lean uses mathematical symbols, which the editor lets you type with a backslash and a short name: typing \texttt{\textbackslash{}a} gives \texttt{α}, for instance. If you hover over a symbol in a file, the editor shows how to type it. The ones used in this companion are:
+
+{\def\LTcaptype{none} % do not increment counter
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.3333}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.3333}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.3333}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Symbol
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Type
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Meaning
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+\texttt{α} \texttt{β} \texttt{γ} & \texttt{\textbackslash{}a} \texttt{\textbackslash{}b} \texttt{\textbackslash{}g} & type variables \\
+\texttt{→} & \texttt{\textbackslash{}to} or \texttt{\textbackslash{}r} & function type, implication \\
+\texttt{∘} & \texttt{\textbackslash{}comp} or \texttt{\textbackslash{}circ} & composition \\
+\texttt{·} & \texttt{\textbackslash{}.} & the gap in \texttt{(·~+~1)}; the focusing dot \\
+\texttt{×} & \texttt{\textbackslash{}times} or \texttt{\textbackslash{}x} & pair type \\
+\texttt{≤} \texttt{≥} \texttt{≠} & \texttt{\textbackslash{}le} \texttt{\textbackslash{}ge} \texttt{\textbackslash{}ne} & comparisons \\
+\texttt{∀} \texttt{∃} & \texttt{\textbackslash{}all} \texttt{\textbackslash{}ex} & for all, there exists \\
+\texttt{∧} \texttt{∨} \texttt{¬} \texttt{↔} & \texttt{\textbackslash{}and} \texttt{\textbackslash{}or} \texttt{\textbackslash{}not} \texttt{\textbackslash{}iff} & and, or, not, if and only if \\
+\texttt{⟨} \texttt{⟩} & \texttt{\textbackslash{}\textless{}} \texttt{\textbackslash{}\textgreater{}} & building and taking apart pairs \\
+\texttt{←} & \texttt{\textbackslash{}l} & rewriting right to left, as in \texttt{←~append\_assoc} \\
+\texttt{⊢} & \texttt{\textbackslash{}\textbar{}-} & the goal, in the InfoView \\
+\end{longtable}
+}
+
+\chapter{Appendix B: Tactics and commands}\label{lean-appendix-b-tactics-and-commands}
+
+This appendix lists the tactics used in this companion and in the Lean files, with what each does and where it is first explained or used. The first table covers the tactics in the main body of the companion; the second, those that appear only in the Lean files; and the third, the commands and keywords that are not tactics.
+
+\section{Tactics in the companion}\label{lean-tactics-in-the-companion}
+
+{\def\LTcaptype{none} % do not increment counter
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.2600}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.4800}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.2600}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Tactic
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+What it does
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+First explained
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+\texttt{by} & Starts a proof written as a sequence of tactics & \hyperref[lean-a-first-example]{A first example} \\
+\texttt{induction~x~with} & Structural induction on \texttt{x}: one case for each constructor, with an induction hypothesis for each recursive argument & \hyperref[lean-a-first-example]{A first example} \\
+\texttt{induction\ x\ generalizing\ y\ with} & Induction in which the hypothesis holds for every \texttt{y}, not just one & \hyperref[lean-generalizing-the-proof-goal]{Generalizing the proof goal} \\
+\texttt{induction\ x\ using\ f.induct\ with} & Induction following the recursion of the function \texttt{f}, one case for each of its equations & \hyperref[lean-other-forms-of-proof-assoc]{Other forms of proof: \texttt{assoc}} \\
+\texttt{cases~x~with} & One case for each constructor of \texttt{x}, with no induction hypotheses & \hyperref[lean-the-maybe-type]{The \texttt{Maybe} type} \\
+\texttt{cases~h~:~e~with} & Splits on the value of \texttt{e}, naming the fact \texttt{h~:~e~=~…} in each case & \hyperref[lean-map-and-filter]{\texttt{map} and \texttt{filter}} \\
+\texttt{split} & Splits a goal containing \texttt{if~…~then~…~else}, or a \texttt{match}, into one goal for each branch & \hyperref[lean-the-maybe-type]{The \texttt{Maybe} type} \\
+\texttt{intro~h} & Assumes the left-hand side of an implication, or names the variable of a \texttt{∀}, as \texttt{h} & \hyperref[lean-proofs-are-programs]{Proofs are programs} \\
+\texttt{have~h~:~P~:=~…} & Proves \texttt{P} and adds it to the hypotheses as \texttt{h} & \hyperref[lean-reverse-and--a-result-that-fails]{A result that fails} \\
+\texttt{funext~x} & Turns an equation between functions into an equation between their values at \texttt{x} & \hyperref[lean-composition-and-extensionality]{Composition and extensionality} \\
+\texttt{congr~1} & Reduces an equation between two applications of a function to equations between their arguments & \hyperref[lean-sum-and-doubleall-for-fp-lists]{\texttt{sum} and \texttt{doubleAll} for fp-lists} \\
+\texttt{simp~{[}f,~h{]}} & Rewrites the goal repeatedly with the equations of \texttt{f}, the fact \texttt{h}, and the library's simp lemmas & \hyperref[lean-a-first-example]{A first example} \\
+\texttt{simp~only~{[}f,~h{]}} & As \texttt{simp}, but with only the equations listed & \hyperref[lean-length-and-]{\texttt{length} and \texttt{++}} \\
+\texttt{simp~…~at~h} & Simplifies the hypothesis \texttt{h} instead of the goal & \hyperref[lean-map-and-filter]{\texttt{map} and \texttt{filter}} \\
+\texttt{simp?} & Runs \texttt{simp}, and suggests the equivalent \texttt{simp~only} & \hyperref[lean-automation]{Automation} \\
+\texttt{rw~{[}e{]}}, \texttt{rw~{[}←~e{]}} & Rewrites once with the equation \texttt{e}, left to right, or with \texttt{←}, right to left & \hyperref[lean-other-forms-of-proof-assoc]{Other forms of proof: \texttt{assoc}} \\
+\texttt{exact~e} & Closes the goal with \texttt{e}, which proves it exactly & \hyperref[lean-map-and-composition]{\texttt{map} and composition} \\
+\texttt{rfl} & Proves an equation whose two sides are the same, or compute to the same value & \hyperref[lean-reverse-and--using-lemmas]{Using lemmas} \\
+\texttt{calc} & Proves an equation by a chain of steps, each with its own proof & \hyperref[lean-recipes-and-chains-of-equations]{Recipes and chains of equations} \\
+\texttt{omega} & Proves facts of linear arithmetic over \texttt{Int} and \texttt{Nat}, using the hypotheses & \hyperref[lean-a-first-example]{A first example} \\
+\texttt{decide} & Proves a proposition with no variables by computing it & \hyperref[lean-automation]{Automation} \\
+\texttt{grind} & Combines many kinds of automatic reasoning, including arithmetic & \hyperref[lean-automation]{Automation} \\
+\texttt{exact?} & Searches the library for a fact that closes the goal & \hyperref[lean-finding-a-proof]{Finding a proof} \\
+\texttt{sorry} & Stands in for a missing proof, with a warning & \hyperref[lean-developing-proofs-step-by-step]{Developing proofs step by step} \\
+\texttt{\textbackslash{}\textbar{}~\_~=\textgreater{}~sorry} & As the last case of \texttt{induction} or \texttt{cases}, stands in for every case not yet written & \hyperref[lean-goals-and-hypotheses]{Goals and hypotheses} \\
+\texttt{rename\_i~x~y} & Names the inaccessible variables, marked \texttt{✝}, in order & \hyperref[lean-goals-and-hypotheses]{Goals and hypotheses} \\
+\texttt{·} & Focuses on the first goal, which must be finished before the next \texttt{·} & \hyperref[lean-other-forms-of-proof-assoc]{Other forms of proof: \texttt{assoc}} \\
+\texttt{t1~\textless{};\textgreater{}~t2} & Runs \texttt{t1}, then \texttt{t2} on every goal that \texttt{t1} produces & \hyperref[lean-map-and-filter]{\texttt{map} and \texttt{filter}} \\
+\texttt{t1;~t2} & Runs \texttt{t1}, then \texttt{t2}, on the same line & \hyperref[lean-other-forms-of-proof-assoc]{Other forms of proof: \texttt{assoc}} \\
+\texttt{all\_goals~t} & Runs \texttt{t} on every goal & \hyperref[lean-other-forms-of-proof-assoc]{Other forms of proof: \texttt{assoc}} \\
+\end{longtable}
+}
+
+\section{Tactics in the Lean files}\label{lean-tactics-in-the-lean-files}
+
+These appear in the Lean files, but not in the main body of the companion. Most are for the logic of \texttt{∧}, \texttt{∨}, \texttt{∃} and \texttt{↔}, which \href{https://github.com/simonjohnthompson/haskellcraft/blob/main/Lean/HaskellCraft/Logic.lean}{\texttt{Logic.lean}} introduces with examples.
+
+{\def\LTcaptype{none} % do not increment counter
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.2600}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.4800}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.2600}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Tactic
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+What it does
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Used in
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+\texttt{apply~f} & Works backwards: to prove \texttt{q} using \texttt{f~:~p~→~q}, it is enough to prove \texttt{p} & \texttt{Logic.lean}, \texttt{Streams.lean} \\
+\texttt{constructor} & Splits a goal \texttt{A~∧~B}, or \texttt{A~↔~B}, into two goals & \texttt{Logic.lean}, \texttt{AdditionalChapter9.lean} \\
+\texttt{left}, \texttt{right} & Proves \texttt{A~∨~B} by proving \texttt{A}, or by proving \texttt{B} & \texttt{Expr.lean} \\
+\texttt{obtain~⟨x,~h⟩~:=~e} & Takes apart a fact \texttt{e} that is an \texttt{∧} or an \texttt{∃} & \texttt{Logic.lean}, \texttt{Expr.lean} \\
+\texttt{rcases\ h\ with\ h1\ \textbackslash{}\textbar{}\ h2} & Takes apart a hypothesis, giving one case for each side of an \texttt{∨} & \texttt{Expr.lean}, \texttt{Streams.lean} \\
+\texttt{rintro} & \texttt{intro} and \texttt{rcases} together; \texttt{rintro~rfl} introduces \texttt{x~=~a} and replaces \texttt{x} by \texttt{a} everywhere & \texttt{Expr.lean}, \texttt{Streams.lean} \\
+\texttt{refine~⟨?\_,~?\_⟩} & Gives part of a proof, leaving a goal for each \texttt{?\_} & \texttt{Expr.lean} \\
+\texttt{by\_cases~h~:~p} & Splits on whether \texttt{p} holds, with \texttt{h~:~p} in one case and \texttt{h~:~¬p} in the other & \texttt{AdditionalChapter11.lean} \\
+\texttt{simp\_all} & Simplifies the goal and every hypothesis, using each to simplify the others & \texttt{AdditionalChapter9.lean} \\
+\texttt{simpa~{[}f{]}~using~e} & Simplifies both the goal and \texttt{e}, then closes the goal with \texttt{e} & \texttt{Expr.lean} \\
+\texttt{unfold~f} & Replaces \texttt{f} by its definition, one step & \texttt{Expr.lean} \\
+\texttt{show~P} & Restates the goal as \texttt{P}, which must be the same by definition & \texttt{Expr.lean} \\
+\texttt{conv} & Rewrites in one chosen part of the goal & \texttt{Streams.lean} \\
+\texttt{fun\_induction~f~x} & Induction following the recursion of \texttt{f}, like \texttt{induction\ x\ using\ f.induct} & \texttt{Expr.lean} \\
+\texttt{induction\ n\ using\ Nat.strongRecOn} & Strong induction: the hypothesis holds for every smaller number, not just \texttt{n~-~1} & \texttt{Expr.lean} \\
+\end{longtable}
+}
+
+\section{Commands and keywords}\label{lean-commands-and-keywords}
+
+{\def\LTcaptype{none} % do not increment counter
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.2600}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.4800}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.2600}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Command
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+What it does
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+First explained
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+\texttt{def}, \texttt{theorem} & Define a function or value, and state and prove a theorem & \hyperref[lean-a-first-example]{A first example} \\
+\texttt{example} & States and proves a result without naming it & \hyperref[lean-reverse-and--a-result-that-fails]{A result that fails} \\
+\texttt{inductive}, \texttt{open}, \texttt{namespace} & Define a type, use short names, group definitions & \hyperref[lean-types]{Appendix A: Types} \\
+\texttt{infixr}, \texttt{infixl} & Declare an operator & \hyperref[lean-operators]{Appendix A: Operators} \\
+\texttt{termination\_by}, \texttt{decreasing\_by} & Give a measure for a recursive definition, and prove that it decreases & \hyperref[lean-other-forms-of-proof-assoc]{Other forms of proof: \texttt{assoc}} \\
+\texttt{partial~def} & Defines a function without a termination proof; it can be run, but not reasoned about & \hyperref[lean-every-function-must-be-total]{Every function must be total} \\
+\texttt{\#eval~e} & Evaluates \texttt{e}, showing the result in the InfoView & \hyperref[lean-experimenting]{Experimenting} \\
+\texttt{\#check~e} & Shows the type of \texttt{e} & \hyperref[lean-experimenting]{Experimenting} \\
+\texttt{\#print~f} & Shows the definition of \texttt{f}, including the program a tactic proof builds & \hyperref[lean-proofs-are-programs]{Proofs are programs} \\
+\texttt{\#print~axioms~t} & Shows what the theorem \texttt{t} depends on, including any \texttt{sorry} & \hyperref[lean-what-lean-checks-and-what-it-doesnt]{What Lean checks} \\
+\texttt{set\_option\ pp.parens\ true} & Makes Lean show all the brackets in what it prints & \hyperref[lean-operators]{Appendix A: Operators} \\
+\end{longtable}
+}
+
+\chapter{Appendix C: Further examples}\label{lean-appendix-c-further-examples}
+
+The Lean files contain more than the main body of this companion covers: the book's exercises, nearly all proved, in the \texttt{Additional….lean} files, and a larger example, \texttt{Expr.lean}. This appendix is a guide to them, pointing out what each contains that is new. The tactics they use are all listed in \hyperref[lean-appendix-b-tactics-and-commands]{Appendix B}.
+
+\section{The exercises}\label{lean-the-exercises}
+
+\textbf{\href{https://github.com/simonjohnthompson/haskellcraft/blob/main/Lean/HaskellCraft/AdditionalChapter9.lean}{\texttt{AdditionalChapter9.lean}}} proves the Chapter 9 exercises: associativity of \texttt{\textbar{}\textbar{}}, facts about \texttt{elem} and \texttt{++}, arithmetic on \texttt{Nat}, and \texttt{zip} and \texttt{unzip}. The \texttt{elem} theorems are about lists of any type with an equality test, \texttt{{[}BEq~α{]}}. To prove anything about \texttt{==}, they also need \texttt{{[}LawfulBEq~α{]}}, which says that \texttt{x~==~y} is \texttt{true} exactly when \texttt{x~=~y}. With it, \texttt{simp} can turn the Boolean test into an equation; without it, \texttt{==} could be any function at all.
+
+\textbf{\href{https://github.com/simonjohnthompson/haskellcraft/blob/main/Lean/HaskellCraft/AdditionalChapter11.lean}{\texttt{AdditionalChapter11.lean}}} proves equations between functions, by extensionality: for \texttt{flip}, \texttt{curry} and \texttt{uncurry}, \texttt{iter}, and the idempotence of \texttt{abs} and \texttt{signum}. It also contains the proofs about \texttt{foldr} and \texttt{++} described in \hyperref[lean-libraries-of-theorems]{Libraries of theorems}, and the special case for \texttt{sum}.
+
+\textbf{\href{https://github.com/simonjohnthompson/haskellcraft/blob/main/Lean/HaskellCraft/AdditionalChapter14.lean}{\texttt{AdditionalChapter14.lean}}} has the widest range.
+
+\begin{itemize}
+\item
+  \texttt{weather\_newWeather} shows that two definitions of a function on seasons are equal. After \texttt{funext~s}, \texttt{cases~s~\textless{};\textgreater{}~rfl} checks each of the four seasons by computation.
+\item
+  \texttt{Shape} and \texttt{area} use any ordered field in place of \texttt{Float}, about which nothing can be proved. Here \texttt{grind} does the arithmetic. \texttt{area\_not\_nonneg} shows, with a counterexample, a rectangle with a negative side, that not every area is non-negative, and the theorems after it prove that areas are non-negative under the right conditions.
+\item
+  \texttt{filter\_append} shows the precedence of \texttt{::} and \texttt{+++} at work, as described in \hyperref[lean-operators]{Appendix A}.
+\item
+  \texttt{GTree}, trees with any number of subtrees, is a \emph{nested} type: its definition refers to \texttt{List~(GTree~α)}. Functions on it come in pairs defined together in a \texttt{mutual} block, one on trees and one on lists of trees, each calling the other. The theorems about them come in pairs too, and they are proved as recursive functions, which is possible because a proof is a program, as explained in \hyperref[lean-proofs-are-programs]{Why Lean works this way}:
+
+\begin{leancode}
+mutual
+theorem map_flatten (f : α → β) :
+    (t : GTree α) → myMap f (flatten t) = flatten (mapGTree f t)
+  | leaf x   =>
+      by simp [myMap,flatten,mapGTree]
+  | gnode ts =>
+      by simp [flatten,
+               map_flattenForest f ts,  -- induction
+               mapGTree]
+
+theorem map_flattenForest (f : α → β) :
+    (ts : List (GTree α)) →
+      myMap f (flattenForest ts) = flattenForest (mapForest f ts)
+  | []      =>
+      by simp [mapForest,flattenForest,myMap]
+  | t :: ts =>
+      by simp [flattenForest, map_append, mapForest,
+               map_flattenForest f ts, -- induction
+               map_flatten f t]        -- induction
+end
+\end{leancode}
+
+  Each theorem is defined by cases, like a function, and the calls to the theorems on smaller arguments, marked \texttt{-\/-~induction}, are the induction hypotheses. Lean checks that the recursion terminates, so this is a proof by structural induction, written out by hand.
+\end{itemize}
+
+\textbf{\href{https://github.com/simonjohnthompson/haskellcraft/blob/main/Lean/HaskellCraft/AdditionalChapter17.lean}{\texttt{AdditionalChapter17.lean}}} proves the exercises on fp-lists, each by an induction with the two base cases \texttt{nil} and \texttt{undef}. \texttt{rev\_rev\_fails} is another result that doesn't hold for fp-lists, refuted with a counterexample like \texttt{reverse\_append\_fails} in the \hyperref[lean-reverse-and--a-result-that-fails]{Chapter 17 section}. The theorems about indexing need more structure: \texttt{map\_index} uses \texttt{generalizing} and then \texttt{cases} on the index, so that the hypothesis can be used at the index one smaller; \texttt{zipWith\_index} uses \texttt{cases} on a second list inside the induction; and \texttt{filter\_filter} combines two \texttt{by\_cases} with \texttt{\textless{};\textgreater{}}, giving four cases.
+
+\textbf{\href{https://github.com/simonjohnthompson/haskellcraft/blob/main/Lean/HaskellCraft/AdditionalStreams.lean}{\texttt{AdditionalStreams.lean}}} contains exercises on infinite lists, using the streams of \texttt{Streams.lean}. Unlike the other exercise files, it leaves them with \texttt{sorry}, to be proved by induction on indices or by coinduction.
+
+\section{\texorpdfstring{A larger example: \texttt{Expr.lean}}{A larger example: Expr.lean}}\label{lean-a-larger-example-exprlean}
+
+\href{https://github.com/simonjohnthompson/haskellcraft/blob/main/Lean/HaskellCraft/Expr.lean}{\texttt{Expr.lean}} is a translation of the book's program \texttt{Expr.hs}, about arithmetical expressions with variables:
+
+\begin{leancode}
+inductive Expr where
+  | num : Int → Expr
+  | var : Char → Expr
+  | add : Expr → Expr → Expr
+  | mul : Expr → Expr → Expr
+\end{leancode}
+
+It defines a printer, \texttt{print}, and a parser, \texttt{parse}; evaluation, \texttt{eval}, with the values of the variables given by an environment; a compiler, \texttt{compile}, to the instructions of a simple stack machine, with \texttt{run} to run them; and a simplifier, \texttt{simplify}. Where the Haskell functions are partial, as \texttt{parse} and \texttt{run} are, the Lean versions return an \texttt{Option}. The file proves three theorems about these functions, each of which brings in something new.
+
+\subsection{Compiler correctness}\label{lean-compiler-correctness}
+
+The first theorem says that compiling an expression and running the code gives the value of the expression:
+
+\begin{leancode}
+theorem execute_eval (env : Env) (e : Expr) :
+    execute env e = some (eval env e)
+\end{leancode}
+
+As with \texttt{rev\_rev} in \hyperref[lean-generalizing-the-proof-goal]{Chapter 9}, this can't be proved by induction directly. \texttt{run} takes the rest of the program and the stack as arguments, and the induction hypotheses need to hold for any program and stack, so the theorem is generalised:
+
+\begin{leancode}
+theorem run_compile (env : Env) (e : Expr) (cont : Program) (stack : Stack) :
+    run (compile e ++ cont) env stack = run cont env (eval env e :: stack)
+\end{leancode}
+
+Running the code for \texttt{e} followed by \texttt{cont} is running \texttt{cont} with the value of \texttt{e} on top of the stack. This is proved by induction on \texttt{e}, generalising \texttt{cont} and \texttt{stack}, and \texttt{execute\_eval} follows by taking both to be empty.
+
+This pair also shows how far a \texttt{sorry} reaches. If \texttt{run\_compile} is left with \texttt{sorry}, Lean warns about it, but not about \texttt{execute\_eval}, which uses it. \texttt{\#print~axioms} gives it away:
+
+\begin{leancode}
+'Expressions.execute_eval' depends on axioms: [propext, sorryAx]
+\end{leancode}
+
+\subsection{Simplification: nested recursion}\label{lean-simplification-nested-recursion}
+
+\texttt{simplify} is an example of the nested recursion described in \hyperref[lean-when-lean-wont-accept-a-definition]{Appendix A}. It simplifies the two parts of an expression and then may simplify the result again, and that terminates only because simplifying never makes an expression bigger. That is a fact about \texttt{simplify} itself, which Lean can't use while \texttt{simplify} is being defined. So the work is done by a function \texttt{simp\textquotesingle{}} that returns the simplified expression together with a proof of that fact, as a value of a \emph{subtype}:
+
+\begin{leancode}
+def simp' (e : Expr) : {e' : Expr // NoBigger e' e} := …
+
+def simplify (e : Expr) : Expr := (simp' e).1
+\end{leancode}
+
+A value of the subtype \texttt{\{x~:~α~//~P~x\}} is a pair of a value \texttt{x} and a proof of \texttt{P~x}. It is built with \texttt{⟨x,~proof⟩}, and \texttt{.1} takes out the value. \texttt{simplify} throws the proof away.
+
+The theorem that simplifying doesn't change the value of an expression is proved by \texttt{fun\_induction\ simp\textquotesingle{}\ e}, which, like \texttt{induction\ ex\ using\ assoc.induct} in \hyperref[lean-other-forms-of-proof-assoc]{Chapter 14}, follows the recursion of the function: there is one case for each equation of \texttt{simp\textquotesingle{}}, twelve in all, named \texttt{case1} to \texttt{case12} in the order of the equations. Two things need care here.
+
+\begin{itemize}
+\tightlist
+\item
+  In each case, the names given after \texttt{\textbar{}~caseN} are bound in order: first the variables of that equation, then its local definitions (its \texttt{let}s), then the induction hypotheses. Giving the wrong number of names is easy, and then a name meant for a hypothesis may be given to a local definition. The InfoView shows which is which.
+\item
+  \texttt{simp} doesn't unfold local definitions such as \texttt{r~:=~simp\textquotesingle{}~e1} unless it is told to, with \texttt{simp~+zetaDelta}.
+\end{itemize}
+
+\subsection{Parsing and printing: a round trip}\label{lean-parsing-and-printing-a-round-trip}
+
+The third theorem says that parsing a printed expression gives the expression back. It is the longest proof in the project, and it shows the advice in \hyperref[lean-finding-a-proof]{Finding a proof} at work.
+
+\textbf{Test first.} Before the theorem was stated, it was tested with \texttt{\#eval} on thousands of examples, and the testing found that it is false as it stands: \texttt{print~(var~\textquotesingle{}A\textquotesingle{})} is \texttt{"A"}, but \texttt{parse} reads only lower-case letters as variables, and reads \texttt{"A"} as the number \texttt{0}. So the theorem has a hypothesis, \texttt{lowerVars~e}, that all the variables in \texttt{e} are lower case:
+
+\begin{leancode}
+theorem parse_print (e : Expr) (hv : lowerVars e) :
+    parse (print e).toList = some (e, [])
+\end{leancode}
+
+\texttt{print} produces a \texttt{String}, and \texttt{parse} works on a list of characters, so the theorem is about \texttt{(print~e).toList}.
+
+\textbf{Generalise.} An induction on \texttt{e} needs to know how each part of the expression is parsed when it is followed by the rest of the text, so the theorem is generalised to an expression followed by any text \texttt{rest}. This brings a new hypothesis with it. If \texttt{num~1} is followed by the text \texttt{"2"}, the parser reads the number \texttt{12}, so the text that follows must not start with a digit. The general theorem, \texttt{parse\_print\_gen}, assumes \texttt{okNext~rest}, which says just that.
+
+\textbf{Lemmas.} The induction needs about a dozen lemmas first, about digits, about numbers, and about \texttt{parse}. Several of them use facts from Lean's library about decimal digits, such as \texttt{Nat.toList\_repr}, which says what the digits of a number are, and \texttt{Nat.toDigits\_eq\_ite}, which splits off its last digit. That lemma leads to an induction on the number in which the hypothesis is needed for \texttt{n~/~10}, not just \texttt{n~-~1}. This needs \emph{strong} induction, \texttt{induction\ n\ using\ Nat.strongRecOn}, which gives a hypothesis for every smaller number.
+
+\textbf{Unfolding \texttt{parse}.} \texttt{parse} is defined using \texttt{parse\textquotesingle{}}, which, like \texttt{simp\textquotesingle{}}, returns a proof along with its result. \texttt{parse\textquotesingle{}} is defined by well-founded recursion, and \texttt{simp~{[}parse\textquotesingle{}{]}} doesn't unfold it one step, but \texttt{rw~{[}parse\textquotesingle{}.eq\_def{]}} does. The \texttt{match} in its definition then appears in the goal, and \texttt{split} gives one goal for each branch. Because the result of \texttt{parse\textquotesingle{}~s} contains a proof about \texttt{s}, Lean sometimes can't rewrite \texttt{s} inside it, and the error message is ``motive is not type correct''. The way round it is to rewrite while the goal is still about \texttt{parse}, and only then unfold \texttt{parse} to \texttt{parse\textquotesingle{}}.
+
+\textbf{Logic.} The lemmas use the tactics for \texttt{∧}, \texttt{∃} and \texttt{↔} listed in \hyperref[lean-tactics-in-the-lean-files]{Appendix B}: \texttt{obtain} to take apart facts, \texttt{refine} to split a goal into parts, and \texttt{rintro~rfl} to replace a variable by its value. One example is \texttt{digit\_not\_letter}, which proves that a digit is not \texttt{\textquotesingle{}(\textquotesingle{}}, not a letter, and not \texttt{\textquotesingle{}-\textquotesingle{}}. For particular characters \texttt{decide} could do this, by computing, but here the character \texttt{c} is a variable, so there is nothing to compute, and the proof has to use what is known about \texttt{c}. A fact of the form \texttt{A~↔~B} is used in one direction with \texttt{.mp}, from \texttt{A} to \texttt{B}, or \texttt{.mpr}, from \texttt{B} to \texttt{A}, as in \texttt{parse\_eq\_some.mp}.
+
+\textbf{Booleans and propositions.} \texttt{lowerVars} tests a variable with \texttt{\textquotesingle{}a\textquotesingle{}~≤~v~\&\&~v~≤~\textquotesingle{}z\textquotesingle{}}. Here \texttt{\textquotesingle{}a\textquotesingle{}~≤~v} is a proposition, but \texttt{\&\&} combines Booleans, so Lean converts each proposition to a Boolean with the function \texttt{decide}, and the hypothesis \texttt{lowerVars~(var~v)} appears in the InfoView as
+
+\begin{leancode}
+h : (decide ('a' ≤ v) && decide (v ≤ 'z')) = true
+\end{leancode}
+
+This is the boundary between \texttt{Prop} and \texttt{Bool} that \hyperref[lean-propositions-booleans-and-equality]{Propositions, Booleans and equality} describes, crossed the other way. \texttt{simp~at~h} turns it back into the proposition \texttt{\textquotesingle{}a\textquotesingle{}~≤~v~∧~v~≤~\textquotesingle{}z\textquotesingle{}}.
+
+\setcounter{secnumdepth}{2}

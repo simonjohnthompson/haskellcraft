@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
 """Build an EPUB 3 of the book from the website's Markdown.
 
-Source:  Website/chapters/*.md, in SUMMARY.md order (the book's chapters and
-         appendices, the glossary, index and references; not the Lean
-         companion, which has its own PDF)
+Source:  Website/chapters/*.md, in SUMMARY.md order: the book's chapters and
+         appendices, the Lean companion's pages (lean/*.md, made by
+         lean2md.py; nested under the companion's title), the index and
+         the references
 Assets:  Website/epub/cover.png, Website/epub/epub.css
 Output:  the path given, default Website/book/haskellcraft.epub (served at
          .../haskellcraft/haskellcraft.epub once mdbook has built the site)
@@ -111,6 +112,31 @@ def page_id(f, t):
     return t if not m else f"# {m.group(1).strip()} {{#{Path(f).stem}-page}}\n" + t[m.end():]
 
 
+def lean_page(f, t):
+    """A page of the Lean companion: give its headings explicit (GitHub-style)
+    ids, nest all but its first page under the companion's title, and make
+    its links work from a flat set of files: lean/chapter9.md is
+    lean-chapter9.md here, and ../9.md is 9.md."""
+    from lean2md import slug
+    out, in_code = [], False
+    for line in t.splitlines(keepends=True):
+        if line.startswith("```"):
+            in_code = not in_code
+        m = None if in_code else re.match(r"(#+) (.*?)\s*$", line)
+        if m:
+            level = len(m.group(1)) + (0 if f == "lean/index.md" else 1)
+            line = f"{'#' * level} {m.group(2)} {{#{slug(m.group(2))}}}\n"
+        out.append(line)
+    t = "".join(out)
+    t = re.sub(r"\]\((?!\.\./|[a-z]+:|#)([\w-]+\.md)", r"](lean-\1", t)
+    t = t.replace("](../", "](").replace("](images/", "](lean-images/")
+    return t.replace("](haskell-proof-companion.pdf)", f"]({SITE}lean/haskell-proof-companion.pdf)")
+
+
+def flat(f):
+    return f.replace("lean/", "lean-")
+
+
 def ids_of(t):
     return set(re.findall(r"\{#([^\s}]+)", t)) | set(re.findall(r'\bid="([^"]+)"', t))
 
@@ -119,9 +145,14 @@ def ids_of(t):
 
 def main():
     out = Path(sys.argv[1]).resolve() if len(sys.argv) > 1 else ROOT / "Website" / "book" / "haskellcraft.epub"
-    files = [f for f in re.findall(r"\]\(([^)]+\.md)\)", (CH / "SUMMARY.md").read_text())
-             if not f.startswith("lean/")]
-    texts = {f: page_id(f, clean((CH / f).read_text())) for f in files}
+    sources = re.findall(r"\]\(([^)]+\.md)\)", (CH / "SUMMARY.md").read_text())
+    texts = {}
+    for src in sources:
+        t = (CH / src).read_text()
+        if src.startswith("lean/"):
+            t = lean_page(src, t)
+        texts[flat(src)] = page_id(flat(src), clean(t))
+    files = list(texts)
 
     today = datetime.date.today()
     texts["license.md"] += (
@@ -159,6 +190,7 @@ def main():
     with tempfile.TemporaryDirectory() as tmp:
         work = Path(tmp)
         (work / "Pictures").symlink_to(CH / "Pictures")
+        (work / "lean-images").symlink_to(CH / "lean" / "images")
         for f in files:
             (work / f).write_text(texts[f])
         cmd = [
@@ -167,7 +199,7 @@ def main():
             f"--css={ASSETS / 'epub.css'}",
             f"--epub-cover-image={ASSETS / 'cover.png'}",
             "--metadata", "title=Haskell: The Craft of Functional Programming",
-            "--metadata", "subtitle=Third edition, online revision",
+            "--metadata", "subtitle=Fourth edition",
             "--metadata", "author=Simon Thompson",
             "--metadata", "lang=en-GB",
             "--metadata", "rights=© Simon Thompson. Licensed under CC BY-NC-SA 4.0.",

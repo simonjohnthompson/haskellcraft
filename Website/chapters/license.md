@@ -3,6 +3,8 @@ License
 
 This online edition of *Haskell: The Craft of Functional Programming* is licensed under a [Creative Commons Attribution-NonCommercial-ShareAlike 4.0 International License](https://creativecommons.org/licenses/by-nc-sa/4.0/) (CC BY-NC-SA 4.0).
 
+This book was previously published by Pearson Education Limited.
+
 Under this license you are free to:
 
 -   **Share** -- copy and redistribute the material in any medium or format

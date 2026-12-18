@@ -1,0 +1,27 @@
+cff-version: 1.2.0
+message: "If you use this book, please cite it as below."
+title: "Haskell: The Craft of Functional Programming"
+type: dataset
+authors:
+  - family-names: Thompson
+    given-names: Simon
+    orcid: "https://orcid.org/0000-0002-2350-301X"
+    affiliation: "University of Kent; Eötvös Loránd Tudományegyetem"
+license: CC-BY-NC-SA-4.0
+url: "https://simonjohnthompson.github.io/haskellcraft/"
+repository-code: "https://github.com/simonjohnthompson/haskellcraft"
+keywords:
+  - Haskell
+  - functional programming
+  - programming textbook
+preferred-citation:
+  type: book
+  title: "Haskell: The Craft of Functional Programming"
+  edition: "Third edition, online revision"
+  year: 2026
+  authors:
+    - family-names: Thompson
+      given-names: Simon
+      orcid: "https://orcid.org/0000-0002-2350-301X"
+  url: "https://simonjohnthompson.github.io/haskellcraft/"
+  license: CC-BY-NC-SA-4.0

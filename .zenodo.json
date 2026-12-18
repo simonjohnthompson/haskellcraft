@@ -1,0 +1,40 @@
+{
+  "title": "Haskell: The Craft of Functional Programming",
+  "version": "Third edition, online revision (2026)",
+  "upload_type": "publication",
+  "publication_type": "book",
+  "creators": [
+    {
+      "name": "Thompson, Simon",
+      "orcid": "0000-0002-2350-301X",
+      "affiliation": "University of Kent; Eötvös Loránd Tudományegyetem"
+    }
+  ],
+  "description": "<p>An introduction to functional programming in Haskell. This is the online revision of the third edition (Addison-Wesley, 2011), brought up to date for current GHC and its toolchain, and freely available under a Creative Commons licence.</p><p>The archive contains the LaTeX source of the book and its PDF, the source of the web edition (which also produces an EPUB ebook), the book's Haskell code, and the Lean files of the companion <em>Mechanical proof for Haskell programs: a companion in Lean</em>.</p><p>Read online: <a href=\"https://simonjohnthompson.github.io/haskellcraft/\">https://simonjohnthompson.github.io/haskellcraft/</a></p>",
+  "license": "cc-by-nc-sa-4.0",
+  "access_right": "open",
+  "language": "eng",
+  "keywords": [
+    "Haskell",
+    "functional programming",
+    "programming textbook",
+    "type classes",
+    "lazy evaluation",
+    "program verification",
+    "Lean"
+  ],
+  "related_identifiers": [
+    {
+      "identifier": "9780201882957",
+      "relation": "isNewVersionOf",
+      "resource_type": "publication-book",
+      "scheme": "isbn"
+    },
+    {
+      "identifier": "https://simonjohnthompson.github.io/haskellcraft/",
+      "relation": "isIdenticalTo",
+      "resource_type": "publication-book",
+      "scheme": "url"
+    }
+  ]
+}

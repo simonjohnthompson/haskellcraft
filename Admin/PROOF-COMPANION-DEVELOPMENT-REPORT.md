@@ -44,6 +44,14 @@ The plan below has been carried out, between 1 and 3 December 2026, with some ch
 
 `Admin/pdf/make-pdfs.sh companion` builds `Lean/haskell-proof-companion.pdf` (54 pages). It uses DejaVu Sans Mono for code, since Menlo lacks symbols the Lean code uses, gives headings GitHub-style ids so the internal links work, and points links to the Lean files at GitHub. The style is in `Admin/pdf/companion-header.tex`.
 
+### On the website
+
+Since 18 December 2026 the companion is also part of the online book, as its own part after the Appendices, at <https://simonjohnthompson.github.io/haskellcraft/lean/>, with the PDF beside it at `…/lean/haskell-proof-companion.pdf`. It was kept separate from the chapters and appendices because the book is written in LaTeX and converted by `tex2md.py`, while the companion is Markdown; because it follows the Lean version rather than the book; and so that it can be announced and linked to on its own.
+
+- The source stays in `Lean/haskell-proof-companion.md`. `Website/convert/lean2md.py` splits it into pages in `Website/chapters/lean/`: the opening sections form `index.md`, and each later section is a page. It rewrites links (internal anchors across pages, the book's chapters as relative links, `.lean` files to GitHub), and copies the images and the PDF. `Admin/pdf/make-pdfs.sh companion` runs it after building the PDF, so after editing the companion run that, then `mdbook build`.
+- `tex2md.py` writes the companion's part of `SUMMARY.md`, using the page list in `lean2md.py`.
+- The Preface ("What is new in this online edition?") and the summaries of Chapters 9, 11, 14 and 17 link to it.
+
 ### Still to do
 
 - Recheck the Riemann hypothesis paragraph just before publication if much time has passed since 18 December 2026.

@@ -2258,7 +2258,7 @@ def build_license_page(out_dir: Path):
 def build_summary_page(out_dir: Path):
     """SUMMARY.md, in the exact structure mdBook requires for its sidebar:
     an unlisted prefix chapter (the Preface), a numbered "Chapters" part,
-    a lettered "Appendices" part, then Index/References as unlisted
+    a lettered "Appendices" part, the Lean proof companion, then Index/References as unlisted
     suffix chapters after a horizontal rule. See
     https://rust-lang.github.io/mdBook/format/summary.html
     """
@@ -2272,6 +2272,9 @@ def build_summary_page(out_dir: Path):
     lines += ["", "# Appendices", ""]
     for stem in CHAPTER_STEMS[appendix_start:]:
         lines.append(f"- [{labels[stem]}]({stem}.md)")
+    # The Lean proof companion: its own part, with pages made by lean2md.py.
+    from lean2md import summary_lines
+    lines += ["", *summary_lines()]
     lines += ["", "---", "", "[Index](term-index.md)", "[References](bibliography.md)"]
     out_path = out_dir / "SUMMARY.md"
     out_path.write_text("\n".join(lines), encoding="utf-8")

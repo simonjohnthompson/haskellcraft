@@ -38,6 +38,23 @@
 - [Appendix F: Project ideas](projects.md)
 - [Appendix G: Problem solving and further examples](further.md)
 
+# Lean proof companion
+
+- [Mechanical proof for Haskell programs](lean/index.md)
+  - [A first example](lean/first-example.md)
+  - [Developing proofs step by step](lean/step-by-step.md)
+  - [Proofs about lists: Chapter 9](lean/chapter9.md)
+  - [Proofs about higher-order functions: Chapter 11](lean/chapter11.md)
+  - [Proofs about algebraic types: Chapter 14](lean/chapter14.md)
+  - [Why Lean works this way](lean/why-lean.md)
+  - [Laziness and proof: Chapter 17](lean/chapter17.md)
+  - [Working with an AI assistant](lean/ai-assistant.md)
+  - [Getting started with Lean](lean/getting-started.md)
+  - [Writing proofs in Lean](lean/writing-proofs.md)
+  - [Appendix A: From Haskell to Lean](lean/appendix-a.md)
+  - [Appendix B: Tactics and commands](lean/appendix-b.md)
+  - [Appendix C: Further examples](lean/appendix-c.md)
+
 ---
 
 [Index](term-index.md)

@@ -66,3 +66,7 @@ tail -n +2 "$f" \
     -V fontsize=11pt \
     -V geometry:margin=1in \
     -o "$out"
+
+# Keep the website's copy (Website/chapters/lean/, served at .../haskellcraft/lean/)
+# in step with the companion and its PDF; then `cd Website && mdbook build`.
+python3 ../Website/convert/lean2md.py

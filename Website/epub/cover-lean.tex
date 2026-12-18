@@ -13,12 +13,10 @@
 \begin{document}
 \noindent\begin{tikzpicture}[remember picture,overlay]
   \fill[bg] (current page.south west) rectangle (current page.north east);
-  \node[lam, font=\symbolfont\fontsize{300}{300}\selectfont, anchor=center]
-    at ([xshift=0.75in,yshift=-1.45in]current page.center) {⊢};
-  \node[white, anchor=north west, align=left, font=\fontsize{38}{44}\selectfont]
-    at ([xshift=0.45in,yshift=-0.9in]current page.north west) {Mechanical\\proof};
-  \node[white, anchor=north west, align=left, font=\fontsize{24}{29}\selectfont]
-    at ([xshift=0.45in,yshift=-2.15in]current page.north west) {for Haskell programs};
+  \node[lam, font=\symbolfont\fontsize{265}{265}\selectfont, anchor=center]
+    at ([xshift=0.75in,yshift=-1.6in]current page.center) {⊢};
+  \node[white, anchor=north west, align=left, font=\fontsize{33}{40}\selectfont]
+    at ([xshift=0.45in,yshift=-0.85in]current page.north west) {Mechanical proof\\for Haskell\\programs};
   \fill[accent] ([xshift=0.47in,yshift=-2.75in]current page.north west) rectangle ++(1.2in,0.05in);
   \node[white, anchor=north west, align=left, font=\fontsize{24}{29}\selectfont]
     at ([xshift=0.45in,yshift=-2.95in]current page.north west) {A companion in Lean};
